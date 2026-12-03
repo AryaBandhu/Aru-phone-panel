@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 — first public release
+## 1.0.0 — first public release
 
 **Hosting**
 - Websites: static / React, PHP and Node.js, each on its own port

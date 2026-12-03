@@ -33,7 +33,7 @@ const PORT = Number(process.env.PANEL_PORT || 8000);
 const DEMO = process.env.PANEL_DEMO === '1'; // fake data for UI development on a PC
 const PHP_SOCK = path.join(PREFIX, 'var/run/php-fpm.sock');
 const SITE_PORT_START = 8101;
-const VERSION = '2.1.0';
+const VERSION = '1.0.0';
 
 const APPS = [
   { id: 'n8n', name: 'n8n', desc: 'Workflow automation with 400+ integrations', port: 5678, pm2: 'n8n' },
