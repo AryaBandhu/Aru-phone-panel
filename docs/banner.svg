@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Aru Phone Panel — host websites from your Android phone">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#121211"/>
+      <stop offset="1" stop-color="#1c1b18"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3cc4a8"/>
+      <stop offset="1" stop-color="#e8935a"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3cc4a8" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#3cc4a8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <!-- grid -->
+  <g stroke="#ffffff" stroke-opacity=".04">
+    <path d="M0 80H1280M0 160H1280M0 240H1280M0 320H1280"/>
+    <path d="M160 0V400M320 0V400M480 0V400M640 0V400M800 0V400M960 0V400M1120 0V400"/>
+  </g>
+  <!-- chart -->
+  <path d="M640 330 C 720 300, 760 250, 830 262 S 940 190, 1010 205 S 1120 120, 1280 130 V400 H640 Z" fill="url(#fade)"/>
+  <path d="M640 330 C 720 300, 760 250, 830 262 S 940 190, 1010 205 S 1120 120, 1280 130" fill="none" stroke="#3cc4a8" stroke-width="3"/>
+  <!-- phone -->
+  <g transform="translate(905 58)">
+    <rect width="150" height="280" rx="26" fill="#1a1a18" stroke="#3a3935" stroke-width="3"/>
+    <rect x="14" y="30" width="122" height="214" rx="10" fill="#222220"/>
+    <rect x="28" y="48" width="60" height="9" rx="4.5" fill="#3cc4a8"/>
+    <rect x="28" y="68" width="94" height="7" rx="3.5" fill="#3a3935"/>
+    <rect x="28" y="84" width="76" height="7" rx="3.5" fill="#3a3935"/>
+    <rect x="28" y="108" width="94" height="52" rx="8" fill="#2b2a27"/>
+    <path d="M36 148 L52 136 L66 142 L84 124 L100 130 L114 118" fill="none" stroke="#e8935a" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="28" y="172" width="44" height="56" rx="8" fill="#2b2a27"/>
+    <rect x="78" y="172" width="44" height="56" rx="8" fill="#2b2a27"/>
+    <circle cx="50" cy="200" r="13" fill="none" stroke="#3cc4a8" stroke-width="4" stroke-dasharray="60 100" transform="rotate(-90 50 200)"/>
+    <rect x="88" y="190" width="24" height="5" rx="2.5" fill="#4cc27f"/>
+    <rect x="88" y="200" width="16" height="5" rx="2.5" fill="#3a3935"/>
+    <rect x="60" y="256" width="30" height="5" rx="2.5" fill="#3a3935"/>
+  </g>
+  <!-- logo mark -->
+  <g transform="translate(72 84)">
+    <rect width="64" height="64" rx="18" fill="#edebe5"/>
+    <rect x="21" y="12" width="22" height="40" rx="6" fill="none" stroke="#121211" stroke-width="4"/>
+    <circle cx="45" cy="46" r="7" fill="#3cc4a8" stroke="#edebe5" stroke-width="3"/>
+  </g>
+  <text x="156" y="130" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="50" font-weight="700" fill="#edebe5" letter-spacing="-1.5">Aru Phone Panel</text>
+  <text x="74" y="214" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="600" fill="#edebe5" letter-spacing="-.6">Turn your Android phone into a web server.</text>
+  <text x="74" y="256" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="21" fill="#9a968c">Websites · Databases · GitHub deploy · Domains + HTTPS · Monitoring</text>
+  <rect x="74" y="292" width="436" height="50" rx="12" fill="#1f1f1d" stroke="#3a3935"/>
+  <text x="96" y="324" font-family="Consolas, Menlo, monospace" font-size="18" fill="#9a968c">$ <tspan fill="#3cc4a8">curl</tspan> … <tspan fill="#edebe5">install.sh</tspan> <tspan fill="#e8935a">| bash</tspan></text>
+  <rect x="74" y="356" width="120" height="4" rx="2" fill="url(#acc)"/>
+</svg>

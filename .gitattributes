@@ -1,0 +1,4 @@
+# Shell scripts and Termux files must keep Unix line endings
+* text=auto eol=lf
+*.png binary
+*.jpg binary

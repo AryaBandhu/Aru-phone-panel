@@ -1,0 +1,13 @@
+# runtime data — lives in ~/panel-data on the phone, never in the repo
+panel-data/
+credentials.txt
+*.env
+!.env.example
+*.log
+node_modules/
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
