@@ -71,7 +71,7 @@ const hydrate = (root = document) => root.querySelectorAll('i[data-icon]:empty')
 const CREDITS = {
   author: 'Arya Bandhu',
   links: [
-    { label: 'GitHub', icon: 'git', url: 'https://github.com/__GITHUB_USER__/Aru-phone-panel' },
+    { label: 'GitHub', icon: 'git', url: 'https://github.com/AryaBandhu/Aru-phone-panel' },
     { label: 'YouTube · Aru Code', icon: 'play', url: 'https://www.youtube.com/@Aru_code' },
     { label: 'Instagram', icon: 'user', url: 'https://www.instagram.com/aru_code/' },
     { label: 'LinkedIn', icon: 'user', url: '__LINKEDIN_URL__' },

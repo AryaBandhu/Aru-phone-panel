@@ -2,7 +2,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 #  Aru Phone Panel — one-command installer for Termux (Android)
 #
-#    curl -fsSL https://raw.githubusercontent.com/__GITHUB_USER__/Aru-phone-panel/main/install.sh | bash
+#    curl -fsSL https://raw.githubusercontent.com/AryaBandhu/Aru-phone-panel/main/install.sh | bash
 #
 #  Safe to run again: it updates the panel and never deletes your sites or data.
 #  Options (environment variables):
@@ -12,7 +12,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 set -u -o pipefail
 
-REPO_URL="${PANEL_REPO:-https://github.com/__GITHUB_USER__/Aru-phone-panel}"
+REPO_URL="${PANEL_REPO:-https://github.com/AryaBandhu/Aru-phone-panel}"
 BRANCH="${PANEL_BRANCH:-main}"
 APP_DIR="$HOME/Aru-phone-panel"
 DATA="$HOME/panel-data"
@@ -272,6 +272,6 @@ printf "   • Change the password after signing in (Settings → Account).\n"
 printf "   • Android Settings → Apps → Termux → Battery → ${W}Unrestricted${X} (otherwise Android stops it).\n"
 [ "$MODE" = tailscale ] && printf "   • On your PC: install Tailscale, sign in with the same account, open the link above.\n"
 printf "   • Useful commands: ${B}panel${X} (start)  ${B}panel status${X}  ${B}panel password${X}  ${B}panel help${X}\n\n"
-printf "  ${D}Made by Arya Bandhu · github.com/__GITHUB_USER__/Aru-phone-panel${X}\n\n"
+printf "  ${D}Made by Arya Bandhu · github.com/AryaBandhu/Aru-phone-panel${X}\n\n"
 command -v termux-open-url >/dev/null && [ "$MODE" = local ] && termux-open-url "http://$LINK:8000" 2>/dev/null
 exit 0

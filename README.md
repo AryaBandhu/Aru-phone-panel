@@ -13,7 +13,7 @@ Host websites, databases and apps from the phone in your pocket — and manage i
 [![Platform](https://img.shields.io/badge/platform-Android%20·%20Termux-1c1b18?style=flat-square&logo=android&logoColor=3cc4a8)](#-what-you-need)
 [![No root](https://img.shields.io/badge/root-not%20needed-e8935a?style=flat-square)](#-what-you-need)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-1c1b18?style=flat-square&logo=nodedotjs)](https://nodejs.org)
-[![Stars](https://img.shields.io/github/stars/__GITHUB_USER__/Aru-phone-panel?style=flat-square&color=e8935a)](https://github.com/__GITHUB_USER__/Aru-phone-panel/stargazers)
+[![Stars](https://img.shields.io/github/stars/AryaBandhu/Aru-phone-panel?style=flat-square&color=e8935a)](https://github.com/AryaBandhu/Aru-phone-panel/stargazers)
 
 [**Install**](#-install-in-3-steps) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Help**](#-troubleshooting) · [**हिंदी गाइड**](#-हिंदी-में-गाइड)
 
@@ -140,7 +140,7 @@ Old Android phone lying in a drawer? It's a tiny, silent, battery-backed server.
 ### Step 2 — On the phone: paste one command in Termux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/__GITHUB_USER__/Aru-phone-panel/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/AryaBandhu/Aru-phone-panel/main/install.sh | bash
 ```
 
 > **Tip:** open this README on your phone, long-press the command to copy it, then long-press inside Termux → **Paste**.
@@ -322,7 +322,7 @@ panel uninstall     # asks before deleting websites, backups or databases
 - [ ] Hindi interface 🇮🇳
 - [ ] Install as an app (PWA)
 
-Ideas? [Open an issue](https://github.com/__GITHUB_USER__/Aru-phone-panel/issues) — PRs welcome!
+Ideas? [Open an issue](https://github.com/AryaBandhu/Aru-phone-panel/issues) — PRs welcome!
 
 <br>
 
@@ -335,7 +335,7 @@ Ideas? [Open an issue](https://github.com/__GITHUB_USER__/Aru-phone-panel/issues
 1. फ़ोन में **Termux** इंस्टॉल करें और एक बार खोलें। **Tailscale** भी इंस्टॉल करके लॉगिन करें और ON करें।
 2. Termux में यह एक कमांड पेस्ट करें और Enter दबाएँ (10–15 मिनट लगेंगे):
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/__GITHUB_USER__/Aru-phone-panel/main/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/AryaBandhu/Aru-phone-panel/main/install.sh | bash
    ```
    बीच में पूछे तो **1 (Tailscale)** चुनें।
 3. आख़िर में जो लिंक और पासवर्ड दिखे, उसे अपने PC के browser में खोलें (PC में भी उसी अकाउंट से Tailscale ON होना चाहिए)। लॉगिन करके **Settings → Account** में पासवर्ड बदल लें।
@@ -365,10 +365,9 @@ Bug reports, ideas and pull requests are very welcome.
 
 <b>Made with ♥ by Arya Bandhu</b>
 
-[![GitHub](https://img.shields.io/badge/GitHub-__GITHUB_USER__-1c1b18?style=for-the-badge&logo=github)](https://github.com/__GITHUB_USER__)
+[![GitHub](https://img.shields.io/badge/GitHub-AryaBandhu-1c1b18?style=for-the-badge&logo=github)](https://github.com/AryaBandhu)
 [![YouTube](https://img.shields.io/badge/YouTube-Aru%20Code-ff0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@Aru_code)
 [![Instagram](https://img.shields.io/badge/Instagram-aru__code-e4405f?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/aru_code/)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Arya%20Bandhu-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](__LINKEDIN_URL__)
 
 If this project helped you, please give it a ⭐ — it really helps!
 
