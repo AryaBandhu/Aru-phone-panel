@@ -366,7 +366,8 @@ Bug reports, ideas and pull requests are very welcome.
 <b>Made with ♥ by Arya Bandhu</b>
 
 [![GitHub](https://img.shields.io/badge/GitHub-__GITHUB_USER__-1c1b18?style=for-the-badge&logo=github)](https://github.com/__GITHUB_USER__)
-[![Aru Code](https://img.shields.io/badge/Aru%20Code-Follow-ff0000?style=for-the-badge&logo=youtube&logoColor=white)](__ARU_CODE_URL__)
+[![YouTube](https://img.shields.io/badge/YouTube-Aru%20Code-ff0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@Aru_code)
+[![Instagram](https://img.shields.io/badge/Instagram-aru__code-e4405f?style=for-the-badge&logo=instagram&logoColor=white)](https://www.instagram.com/aru_code/)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Arya%20Bandhu-0a66c2?style=for-the-badge&logo=linkedin&logoColor=white)](__LINKEDIN_URL__)
 
 If this project helped you, please give it a ⭐ — it really helps!

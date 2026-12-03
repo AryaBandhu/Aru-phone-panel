@@ -72,7 +72,8 @@ const CREDITS = {
   author: 'Arya Bandhu',
   links: [
     { label: 'GitHub', icon: 'git', url: 'https://github.com/__GITHUB_USER__/Aru-phone-panel' },
-    { label: 'Aru Code', icon: 'monitor', url: '__ARU_CODE_URL__' },
+    { label: 'YouTube · Aru Code', icon: 'play', url: 'https://www.youtube.com/@Aru_code' },
+    { label: 'Instagram', icon: 'user', url: 'https://www.instagram.com/aru_code/' },
     { label: 'LinkedIn', icon: 'user', url: '__LINKEDIN_URL__' },
   ],
 };
