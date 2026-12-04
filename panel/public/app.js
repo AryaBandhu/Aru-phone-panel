@@ -865,10 +865,10 @@ function browserName(ua) { const b = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test
 
 // ============ Settings ============
 const ROADMAP = [
-  ['archive', 'Backup restore + off-phone backups', 'Restore a backup in one click — and keep copies on Google Drive / S3, not just on the phone.'],
-  ['refresh', 'Deploy rollback + GitHub webhooks', 'Roll back a bad deploy, and rebuild automatically on every push.'],
+  ['archive', 'Off-phone backups', 'Keep copies of your backups on Google Drive / S3, not just on the phone.'],
+  ['refresh', 'GitHub webhooks', 'Rebuild a site the moment you push, instead of checking every 5 minutes.'],
   ['lock', 'Password-protected sites', 'Put a password on a site, plus redirects and a custom 404 page.'],
-  ['db', 'Database import / export', 'Import and export databases, with a built-in query runner.'],
+  ['db', 'Database query runner', 'Run SQL queries right from the panel.'],
   ['globe', 'Hindi interface', 'The whole panel in Hindi.'],
   ['smartphone', 'Install as an app (PWA)', 'Add the panel to your home screen and use it like a native app.'],
   ['box', 'One-click apps', 'Uptime Kuma, Ghost and more, installed with a button.'],
