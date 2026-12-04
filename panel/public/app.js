@@ -865,14 +865,13 @@ function browserName(ua) { const b = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test
 
 // ============ Settings ============
 const ROADMAP = [
-  ['cloud', 'Custom domains + HTTPS', 'Point yourname.com at a site through a Cloudflare Tunnel — no port forwarding.'],
-  ['wp', 'One-click WordPress', 'Download WordPress, create its database and wire up wp-config automatically.'],
-  ['git', 'Deploy from GitHub', 'Pull a repo into a site and rebuild on every push.'],
-  ['clock', 'Cron jobs', 'Run your own scripts on a schedule, managed from the panel.'],
-  ['smartphone', 'Battery & temperature', 'Watch the phone\'s charge and heat — and alert before it overheats.'],
-  ['terminal', 'Web terminal', 'A Termux shell inside the panel, for when you need a command.'],
+  ['archive', 'Backup restore + off-phone backups', 'Restore a backup in one click — and keep copies on Google Drive / S3, not just on the phone.'],
+  ['refresh', 'Deploy rollback + GitHub webhooks', 'Roll back a bad deploy, and rebuild automatically on every push.'],
+  ['lock', 'Password-protected sites', 'Put a password on a site, plus redirects and a custom 404 page.'],
+  ['db', 'Database import / export', 'Import and export databases, with a built-in query runner.'],
+  ['globe', 'Hindi interface', 'The whole panel in Hindi.'],
+  ['smartphone', 'Install as an app (PWA)', 'Add the panel to your home screen and use it like a native app.'],
   ['box', 'One-click apps', 'Uptime Kuma, Ghost and more, installed with a button.'],
-  ['zap', 'Auto-start on boot', 'Bring every service back after the phone restarts (needs Termux:Boot).'],
 ];
 PAGES.settings = {
   title: 'Settings', sub: 'Profile, appearance and account',
