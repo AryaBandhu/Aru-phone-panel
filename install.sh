@@ -243,7 +243,7 @@ if has sshd; then
     y|Y|yes|YES)
       echo "    Set a password for SSH (you type it twice; nothing shows while typing):"
       if [ -r /dev/tty ]; then passwd </dev/tty >/dev/tty 2>&1 || warn "Password not changed"; fi
-      pgrep -x sshd >/dev/null || sshd; SSH_ON=yes; ok "SSH is on (port 8022)";;
+      pgrep -f '(^|/)bin/sshd( |$)' >/dev/null || sshd; SSH_ON=yes; ok "SSH is on (port 8022)";;
     *) ok "SSH stays off (the panel has a web terminal anyway)";;
   esac
 fi

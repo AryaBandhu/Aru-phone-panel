@@ -33,7 +33,7 @@ const PORT = Number(process.env.PANEL_PORT || 8000);
 const DEMO = process.env.PANEL_DEMO === '1'; // fake data for UI development on a PC
 const PHP_SOCK = path.join(PREFIX, 'var/run/php-fpm.sock');
 const SITE_PORT_START = 8101;
-const VERSION = '1.0.0';
+const VERSION = '2.2.1';
 
 const APPS = [
   { id: 'n8n', name: 'n8n', desc: 'Workflow automation with 400+ integrations', port: 5678, pm2: 'n8n' },
@@ -724,12 +724,13 @@ function gitUrl(g) {
   if (!g.token) return g.repo;
   const u = new URL(g.repo); u.username = 'x-access-token'; u.password = g.token; return u.href;
 }
-async function deploySite(name, reason = 'manual') {
+async function deploySite(name, reason = 'manual', targetSha = null) {
   const sites = loadSites(); const site = sites.find((s) => s.name === name);
   if (!site || !site.git) throw new Error('No repository connected');
   if (deploying.has(name)) throw new Error('A deploy is already running');
+  if (targetSha && !/^[0-9a-f]{7,40}$/.test(targetSha)) throw new Error('Bad commit id');
   deploying.add(name);
-  const j = newJob(`Deploy ${name}`); const g = site.git;
+  const j = newJob(targetSha ? `Roll back ${name}` : `Deploy ${name}`); const g = site.git;
   const logFile = path.join(LOGS, `deploy-${name}.log`);
   fs.writeFileSync(logFile, `=== Deploy ${new Date().toISOString()} (${reason}) ===\n`);
   const L = (l) => { jlog(j, l); fs.appendFileSync(logFile, `${l}\n`); };
@@ -747,6 +748,11 @@ async function deploySite(name, reason = 'manual') {
         const r = await sh(`git clone --depth 1 -b ${shq(g.branch)} ${shq(gitUrl(g))} ${shq(src)}`, { env, onLine: L, timeout: 10 * 60e3 });
         if (!r.ok) throw new Error('git clone failed — check the URL, branch and token');
       }
+      if (targetSha && !DEMO) {
+        L(`Rolling back to commit ${targetSha.slice(0, 7)}`);
+        const r = await sh(`git fetch --depth 1 origin ${shq(targetSha)} && git reset --hard FETCH_HEAD && git clean -fd -e .env`, { cwd: src, env, onLine: L, timeout: 10 * 60e3 });
+        if (!r.ok) throw new Error('Could not fetch that commit');
+      }
       const head = DEMO ? { out: 'a1b2c3d Demo commit message' } : await sh('git log -1 --format="%h %s"', { cwd: src });
       L(`At commit ${head.out.trim()}`);
       if (g.build) {
@@ -761,9 +767,12 @@ async function deploySite(name, reason = 'manual') {
       const en = await setSiteEnabled(s, true);
       if (!en.ok) throw new Error(en.error || 'Could not start the site');
       s.git.lastCommit = head.out.trim(); s.git.lastDeploy = Date.now(); s.git.status = 'ok';
-      if (!DEMO) { const h = await sh('git rev-parse HEAD', { cwd: src }); s.git.lastSha = h.out.trim(); }
+      const sha = DEMO ? (targetSha || crypto.randomBytes(20).toString('hex')) : (await sh('git rev-parse HEAD', { cwd: src })).out.trim();
+      // a rollback pins the site so auto-deploy doesn't immediately undo it
+      if (targetSha) s.git.pinned = sha; else { s.git.lastSha = sha; delete s.git.pinned; }
+      s.git.history = [{ sha, msg: head.out.trim().replace(/^\S+\s/, '').slice(0, 120), at: Date.now(), reason: targetSha ? 'rollback' : reason }, ...(s.git.history || []).filter((h) => h.sha !== sha)].slice(0, 10);
       saveSites(all);
-      L('✓ Deploy finished — site is live');
+      L(targetSha ? '✓ Rolled back — this version is live. Auto-deploy is paused until you resume it.' : '✓ Deploy finished — site is live');
       j.status = 'done';
       activity(null, 'site.deploy', `${name} @ ${head.out.trim().slice(0, 60)}`);
       notify('ok', `${name} deployed`, head.out.trim(), { telegram: reason !== 'manual' });
@@ -779,7 +788,7 @@ async function deploySite(name, reason = 'manual') {
 setInterval(async () => {
   if (DEMO) return;
   for (const s of loadSites()) {
-    if (!s.git || !s.git.auto || deploying.has(s.name)) continue;
+    if (!s.git || !s.git.auto || s.git.pinned || deploying.has(s.name)) continue;
     const r = await sh(`git ls-remote ${shq(gitUrl(s.git))} ${shq(`refs/heads/${s.git.branch}`)}`, { timeout: 60000 });
     const sha = (r.out.split(/\s/)[0] || '').trim();
     if (r.ok && sha && s.git.lastSha && sha !== s.git.lastSha) deploySite(s.name, 'new push').catch(() => {});
@@ -1039,6 +1048,206 @@ const PANEL_DIR = path.resolve(__dirname, '..');
 const PANEL_BACKUPS = path.join(DATA, 'panel-backups');
 let upgradable = null;
 
+// ---------- recycle bin (File Manager deletes go here first) ----------
+const TRASH = path.join(HOME, '.aru-trash');
+const TRASH_DAYS = 30;
+function moveToTrash(abs, by = '-') {
+  const id = `${Date.now().toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
+  const dir = path.join(TRASH, id); fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  let st = null; try { st = fs.statSync(abs); } catch { /* broken link */ }
+  const size = st ? (st.isDirectory() ? dirSize(abs, 50000).size : st.size) : 0;
+  fs.renameSync(abs, path.join(dir, 'payload'));
+  writeJSON(path.join(dir, 'meta.json'), { id, name: path.basename(abs), rel: path.relative(HOME, abs).split(path.sep).join('/'), type: st && st.isDirectory() ? 'dir' : 'file', size, by, at: Date.now() });
+  return id;
+}
+function trashItems(u) {
+  let ids = []; try { ids = fs.readdirSync(TRASH); } catch { return []; }
+  const devRoot = path.relative(HOME, SITES_DIR).split(path.sep).join('/') + '/';
+  return ids.map((id) => readJSON(path.join(TRASH, id, 'meta.json'), null)).filter(Boolean)
+    .filter((m) => can(u, 'admin') || m.rel.startsWith(devRoot))
+    .map((m) => ({ ...m, expires: m.at + TRASH_DAYS * 864e5 })).sort((a, b) => b.at - a.at);
+}
+function trashItem(u, id) {
+  if (!/^[a-z0-9]+-[a-f0-9]{6}$/.test(id)) throw new Error('Bad id');
+  const m = trashItems(u).find((x) => x.id === id); if (!m) throw Object.assign(new Error('Not found'), { code: 'ENOENT' });
+  return m;
+}
+setInterval(() => { // empty items older than 30 days
+  let ids = []; try { ids = fs.readdirSync(TRASH); } catch { return; }
+  for (const id of ids) { const m = readJSON(path.join(TRASH, id, 'meta.json'), null); if (!m || m.at < Date.now() - TRASH_DAYS * 864e5) fs.rmSync(path.join(TRASH, id), { recursive: true, force: true }); }
+}, 3600e3).unref();
+
+// ---------- storage cleanup ----------
+let storageCache = null;
+function sizeOf(p) { try { const st = fs.statSync(p); return st.isDirectory() ? dirSize(p, 200000).size : st.size; } catch { return 0; } }
+function scanStorage() {
+  if (storageCache && Date.now() - storageCache.t < 60000) return storageCache.v;
+  const nm = []; try { for (const s of fs.readdirSync(SITES_DIR)) for (const sub of ['node_modules', 'src/node_modules']) { const p = path.join(SITES_DIR, s, sub); if (fs.existsSync(p)) nm.push({ site: s, size: sizeOf(p) }); } } catch { /* none */ }
+  const cats = [
+    { id: 'logs', label: 'Log files', desc: 'Website, service and deploy logs. Emptying keeps the files, so nothing breaks.', size: sizeOf(LOGS), action: 'Empty logs' },
+    { id: 'trash', label: 'Recycle bin', desc: 'Files deleted in the File Manager (kept 30 days).', size: sizeOf(TRASH), action: 'Empty bin' },
+    { id: 'npm', label: 'npm cache', desc: 'Downloaded packages from past installs. Safe to clear; re-downloads when needed.', size: sizeOf(path.join(HOME, '.npm')), action: 'Clear' },
+    { id: 'pip', label: 'pip cache', desc: 'Python package downloads.', size: sizeOf(path.join(HOME, '.cache', 'pip')), action: 'Clear' },
+    { id: 'apt', label: 'Package downloads', desc: 'Termux .deb files kept after installing.', size: sizeOf(path.join(PREFIX, 'var', 'cache', 'apt', 'archives')), action: 'Clear' },
+    { id: 'tmp', label: 'Temporary files', desc: 'Files in $PREFIX/tmp older than a day.', size: sizeOf(path.join(PREFIX, 'tmp')), action: 'Clear old' },
+    { id: 'backups', label: 'Backups', desc: 'Site and database backups — manage them on the Backups page.', size: sizeOf(BACKUPS), action: null },
+    { id: 'node_modules', label: 'node_modules in sites', desc: nm.length ? nm.map((x) => `${x.site}: ${Math.round(x.size / 1048576)} MB`).join(' · ') : 'None', size: nm.reduce((a, x) => a + x.size, 0), action: null },
+  ];
+  // biggest files in the home folder
+  const big = []; const stack = [HOME]; let n = 0;
+  while (stack.length && n < 150000) {
+    const d = stack.pop(); let ents = [];
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { continue; }
+    for (const e of ents) {
+      const p = path.join(d, e.name); n++;
+      if (e.isSymbolicLink()) continue;
+      if (e.isDirectory()) { if (p !== TRASH && e.name !== '.git') stack.push(p); continue; }
+      try { const st = fs.statSync(p); if (st.size >= 5 * 1048576) big.push({ rel: path.relative(HOME, p).split(path.sep).join('/'), size: st.size, mtime: st.mtimeMs }); } catch { /* skip */ }
+    }
+  }
+  big.sort((a, b) => b.size - a.size);
+  const v = { categories: cats, bigFiles: big.slice(0, 30), disk: diskInfo()[0] || null, scanned: n };
+  storageCache = { t: Date.now(), v };
+  return v;
+}
+
+// ---------- automatic IP blocking (panel + SSH) ----------
+config.security = { autoBlock: true, maxFails: 5, windowMin: 10, blockMin: 60, permanentAfter: 3, sshBlock: true, allow: [], ...(config.security || {}) };
+config.blocked = config.blocked || [];
+const failLog = new Map(); // ip -> [timestamps]
+const LOCAL_IP = (ip) => !ip || ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+const normIp = (ip) => String(ip || '').replace(/^::ffff:/, '');
+function isBlocked(ip) {
+  ip = normIp(ip); if (LOCAL_IP(ip)) return null;
+  const b = config.blocked.find((x) => x.ip === ip);
+  if (!b) return null;
+  if (b.until && b.until < Date.now()) return null;
+  return b;
+}
+function blockIp(ip, reason, minutes, source = 'auto') {
+  ip = normIp(ip);
+  if (LOCAL_IP(ip) || config.security.allow.includes(ip)) return false;
+  const prev = config.blocked.find((x) => x.ip === ip);
+  const strikes = (prev ? prev.strikes || 1 : 0) + 1;
+  const permanent = minutes === 0 || (source === 'auto' && strikes >= config.security.permanentAfter);
+  const entry = { ip, reason: String(reason).slice(0, 120), at: Date.now(), until: permanent ? 0 : Date.now() + (minutes || config.security.blockMin) * 60e3, strikes, source };
+  config.blocked = config.blocked.filter((x) => x.ip !== ip).concat(entry).slice(-500);
+  saveConfig(); syncSshBlocklist();
+  activity(null, 'security.block', `${ip}: ${entry.reason}${permanent ? ' (permanent)' : ''}`);
+  notify('bad', `Blocked ${ip}`, `${entry.reason}. ${permanent ? 'Blocked permanently.' : `Blocked for ${minutes || config.security.blockMin} min.`} Unblock in Security.`, { key: `block:${ip}`, cooldown: 30 * 60e3 });
+  return true;
+}
+// returns true when this failure caused a block
+function recordFailure(ip, kind, reason) {
+  ip = normIp(ip);
+  if (!config.security.autoBlock || LOCAL_IP(ip) || config.security.allow.includes(ip) || isBlocked(ip)) return false;
+  const cut = Date.now() - config.security.windowMin * 60e3;
+  const arr = (failLog.get(`${kind}:${ip}`) || []).filter((t) => t > cut); arr.push(Date.now()); failLog.set(`${kind}:${ip}`, arr);
+  if (arr.length >= config.security.maxFails) { failLog.delete(`${kind}:${ip}`); return blockIp(ip, `${arr.length} ${reason}s in ${config.security.windowMin} min`, config.security.blockMin); }
+  return false;
+}
+// the SSH listener only (not the per-connection sshd-session processes). On Termux its name is the full path.
+const SSHD_RX = '(^|/)bin/sshd( |$)|^sshd( |$)';
+const SSHD_BLOCK_FILE =path.join(PREFIX, 'etc', 'ssh', 'sshd_config.d', 'aru-blocklist.conf');
+async function syncSshBlocklist() {
+  if (DEMO) return;
+  const ips = config.security.sshBlock ? config.blocked.filter((b) => !b.until || b.until > Date.now()).map((b) => b.ip).filter((ip) => /^[0-9a-f.:]+$/i.test(ip)) : [];
+  try {
+    if (!ips.length) { if (fs.existsSync(SSHD_BLOCK_FILE)) fs.rmSync(SSHD_BLOCK_FILE); }
+    else { fs.mkdirSync(path.dirname(SSHD_BLOCK_FILE), { recursive: true }); fs.writeFileSync(SSHD_BLOCK_FILE, `# Written by Aru Phone Panel — blocked addresses\nMatch Address ${ips.join(',')}\n    DenyUsers *\n`); }
+    const t = await run(path.join(PREFIX, 'bin', 'sshd'), ['-t']);
+    if (!t.ok) { fs.rmSync(SSHD_BLOCK_FILE, { force: true }); return; }
+    await run('pkill', ['-HUP', '-f', SSHD_RX]); // reload the listener; open sessions (sshd-session) stay connected
+  } catch { /* sshd not installed */ }
+}
+setInterval(() => { // expire timed blocks
+  const before = config.blocked.length;
+  config.blocked = config.blocked.filter((b) => !b.until || b.until > Date.now() - 864e5); // keep 1 day for strike counting
+  if (config.blocked.length !== before) saveConfig();
+  syncSshBlocklist();
+}, 5 * 60e3).unref();
+// SSH brute force: count failed SSH logins per IP from the SSH log
+let sshSeen = 0;
+setInterval(() => {
+  if (!config.security.autoBlock) return;
+  const ev = sshEvents(3000).reverse(); // oldest first
+  const fresh = ev.slice(Math.min(sshSeen, ev.length)); sshSeen = ev.length;
+  for (const e of fresh) if (e.kind === 'failed' || e.kind === 'invalid') recordFailure(e.ip, 'ssh', 'failed SSH login');
+}, 30000).unref();
+
+// ---------- SSH keys (~/.ssh/authorized_keys) ----------
+const AUTH_KEYS = DEMO ? path.join(DATA, 'demo_authorized_keys') : path.join(HOME, '.ssh', 'authorized_keys');
+const KEY_RX = /^(?:(?:[a-z0-9-]+(?:="[^"]*")?,?)+\s+)?((?:ssh-(?:ed25519|rsa|dss)|ecdsa-sha2-nistp(?:256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com))\s+([A-Za-z0-9+/]+={0,3})(?:\s+(.*))?$/;
+function fingerprint(b64) { return `SHA256:${crypto.createHash('sha256').update(Buffer.from(b64, 'base64')).digest('base64').replace(/=+$/, '')}`; }
+function readKeys() {
+  if (DEMO && !fs.existsSync(AUTH_KEYS)) fs.writeFileSync(AUTH_KEYS, `ssh-ed25519 ${crypto.randomBytes(51).toString('base64').slice(0, 68)} laptop@home\nssh-rsa ${crypto.randomBytes(270).toString('base64')} work-pc\n`);
+  let txt = ''; try { txt = fs.readFileSync(AUTH_KEYS, 'utf8'); } catch { return []; }
+  return txt.split('\n').map((line, i) => { const m = KEY_RX.exec(line.trim()); return m ? { line: i, type: m[1], key: m[2], comment: (m[3] || '').trim(), fp: fingerprint(m[2]), bits: m[1] === 'ssh-rsa' ? Math.round(Buffer.from(m[2], 'base64').length * 8 / 1.03 / 512) * 512 : null } : null; }).filter(Boolean);
+}
+function writeKeysFile(lines) {
+  fs.mkdirSync(path.dirname(AUTH_KEYS), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(`${AUTH_KEYS}.tmp`, lines.join('\n').replace(/\n*$/, '\n'), { mode: 0o600 }); fs.renameSync(`${AUTH_KEYS}.tmp`, AUTH_KEYS);
+}
+
+// ---------- database import / export ----------
+const DB_NAME_OK = (n) => /^[A-Za-z0-9_]{1,64}$/.test(n || '') && !SYSTEM_DBS.has(n);
+async function importSql(j, db, file) {
+  const gz = /\.gz$/i.test(file);
+  jlog(j, `Creating database ${db} if it doesn't exist…`);
+  if (!DEMO) {
+    const c = await mariadb(`CREATE DATABASE IF NOT EXISTS \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
+    if (!c.ok) throw new Error(c.stderr.trim());
+  }
+  jlog(j, `Importing ${path.basename(file)} (${(fs.statSync(file).size / 1048576).toFixed(1)} MB)…`);
+  const r = await sh(`${gz ? `gzip -dc ${shq(file)}` : `cat ${shq(file)}`} | ${shq(path.join(PREFIX, 'bin', 'mariadb'))} ${shq(db)}`, { onLine: (l) => jlog(j, l), timeout: 60 * 60e3 });
+  if (!r.ok) throw new Error(`Import failed: ${r.out.trim().split('\n').slice(-2).join(' ')}`);
+}
+
+// ---------- Hermes Agent (Nous Research) — official Termux APT package ----------
+const HERMES_HOME = process.env.HERMES_HOME || path.join(HOME, '.hermes');
+const HERMES_ENV = path.join(HERMES_HOME, '.env');
+const HERMES_BIN = path.join(PREFIX, 'bin', 'hermes');
+const HERMES_KEY_URL = 'https://hermes-assets.nousresearch.com/releases/termux/canary/key.asc';
+const HERMES_REPO = 'https://hermes-assets.nousresearch.com/releases/termux/canary hermes-canary main';
+const HERMES_FPR = 'C572B5FDD1A29CCFA9A912B6840B0848E139156D'; // from the official Termux install page
+const HERMES_PROVIDERS = { openrouter: 'OPENROUTER_API_KEY', openai: 'OPENAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY', gemini: 'GOOGLE_API_KEY', deepseek: 'DEEPSEEK_API_KEY', xai: 'XAI_API_KEY' };
+const hermesInstalled = () => DEMO ? !!config.demoHermes : fs.existsSync(HERMES_BIN);
+function readEnvFile(f) {
+  const out = {}; try { for (const l of fs.readFileSync(f, 'utf8').split('\n')) { const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(l); if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, ''); } } catch { /* none */ }
+  return out;
+}
+function writeEnvVars(f, patch) {
+  fs.mkdirSync(path.dirname(f), { recursive: true, mode: 0o700 });
+  let lines = []; try { lines = fs.readFileSync(f, 'utf8').split('\n'); } catch { /* new */ }
+  for (const [k, v] of Object.entries(patch)) {
+    const i = lines.findIndex((l) => new RegExp(`^\\s*${k}\\s*=`).test(l));
+    if (v === null) { if (i >= 0) lines.splice(i, 1); continue; }
+    const line = `${k}=${v}`; if (i >= 0) lines[i] = line; else lines.push(line);
+  }
+  fs.writeFileSync(f, lines.filter((l) => l.trim() !== '').join('\n').replace(/\n*$/, '\n'), { mode: 0o600 });
+}
+async function installHermes(j) {
+  if (DEMO) { for (const l of ['Checking architecture: aarch64', 'Downloading signing key…', `Fingerprint OK: ${HERMES_FPR}`, 'Adding repository…', 'apt-get update…', 'Installing hermes-agent…', 'hermes-agent 0.0.0-demo']) { jlog(j, l); await new Promise((r) => setTimeout(r, 400)); } config.demoHermes = true; saveConfig(); return; }
+  const arch = (await sh('uname -m')).out.trim();
+  if (arch !== 'aarch64') throw new Error(`Hermes' Termux package is only built for aarch64 phones (this one is ${arch}).`);
+  jlog(j, 'Installing curl and gnupg…');
+  if (!(await sh('DEBIAN_FRONTEND=noninteractive apt-get install -y -q curl gnupg', { onLine: (l) => jlog(j, l) })).ok) throw new Error('Could not install gnupg');
+  const key = path.join(PREFIX, 'etc', 'apt', 'keyrings', 'hermes-agent.asc');
+  jlog(j, 'Downloading the Hermes signing key…');
+  if (!(await sh(`mkdir -p ${shq(path.dirname(key))} && curl -fsSL ${shq(HERMES_KEY_URL)} -o ${shq(key)}`, { onLine: (l) => jlog(j, l) })).ok) throw new Error('Could not download the signing key');
+  const fp = (await sh(`gpg --show-keys --with-colons --with-fingerprint ${shq(key)} | awk -F: '/^fpr/{print $10; exit}'`)).out.trim();
+  if (fp !== HERMES_FPR) { fs.rmSync(key, { force: true }); throw new Error(`Signing key fingerprint is ${fp || 'unreadable'}, expected ${HERMES_FPR}. Stopped for safety.`); }
+  jlog(j, `Fingerprint matches the one published by Nous Research ✓`);
+  fs.writeFileSync(path.join(PREFIX, 'etc', 'apt', 'sources.list.d', 'hermes-agent.list'), `deb [signed-by=${key}] ${HERMES_REPO}\n`);
+  jlog(j, 'Refreshing package lists…');
+  if (!(await sh('apt-get update -q', { onLine: (l) => jlog(j, l), timeout: 10 * 60e3 })).ok) throw new Error('apt-get update failed');
+  jlog(j, 'Installing hermes-agent (this can take a few minutes)…');
+  if (!(await sh('DEBIAN_FRONTEND=noninteractive apt-get install -y -q hermes-agent', { onLine: (l) => jlog(j, l), timeout: 30 * 60e3 })).ok) throw new Error('Installing hermes-agent failed — the Termux build is marked experimental by Nous Research. See the log.');
+  const v = await sh(`${shq(HERMES_BIN)} --version`, { timeout: 60000 });
+  if (!v.ok) throw new Error(`Installed, but "hermes --version" failed: ${v.out.trim().slice(-200)}`);
+  jlog(j, `✓ ${v.out.trim().split('\n')[0]}`);
+}
+
 // ---------- HTTP plumbing ----------
 function send(res, code, body, headers = {}) {
   const isObj = typeof body === 'object' && !Buffer.isBuffer(body);
@@ -1077,6 +1286,10 @@ const ROLE_RULES = [
   [/^\/api\/(logs|files|security)(\/|$)/, () => 'developer'],
   [/^\/api\/backups\/[^/]+\/download$/, () => 'developer'],
   [/^\/api\/sites\/[^/]+\/(deploy-log|logs)$/, () => 'developer'],
+  [/^\/api\/(storage|ssh-keys|ssh|hermes|ai)(\/|$)/, () => 'admin'],
+  [/^\/api\/security\/(blocks|settings)/, () => 'admin'],
+  [/^\/api\/trash(\/|$)/, () => 'developer'],
+  [/^\/api\/databases\/[^/]+\/export$/, () => 'developer'],
 ];
 function requiredRole(method, p) { for (const [rx, fn] of ROLE_RULES) if (rx.test(p)) return fn(method); return method === 'GET' ? 'viewer' : 'developer'; }
 const DUMMY = { salt: '0'.repeat(32), hash: '0'.repeat(128) };
@@ -1095,6 +1308,7 @@ route('POST', '/api/login', async (req, res) => {
     loginFails.set(ip, { n, until: n >= 5 ? Date.now() + 60000 : 0 });
     activity(req, 'login.failed', `${String(username || '').slice(0, 40)}${what ? ` (${what})` : ''}`);
     if (config.alerts.failedLogin) notify('bad', 'Failed panel login', `From ${ip} as "${String(username || '').slice(0, 40)}"${what ? ` — ${what}` : ''}.`, { key: `loginfail:${ip}`, cooldown: 10 * 60e3 });
+    if (recordFailure(ip, 'panel', 'failed panel login')) return send(res, 403, { error: 'Too many failed logins — this address is now blocked. Ask the owner to unblock it.' });
     return send(res, 401, { error: msg });
   };
   if (!pwOk) return fail('Wrong username or password');
@@ -1246,6 +1460,7 @@ route('PUT', '/api/profile', async (req, res) => {
   if (['teal', 'indigo', 'amber', 'rose', 'blue', 'green'].includes(b.accent)) p.accent = b.accent;
   if (['system', 'light', 'dark'].includes(b.theme)) p.theme = b.theme;
   if (['comfortable', 'compact'].includes(b.density)) p.density = b.density;
+  if (typeof b.tourDone === 'boolean') p.tourDone = b.tourDone;
   saveConfig();
   send(res, 200, p);
 });
@@ -1730,8 +1945,9 @@ route('POST', '/api/files/(mkdir|newfile|rename|delete|zip|unzip)', async (req, 
     if (op === 'delete') {
       const list = Array.isArray(b.paths) ? b.paths.slice(0, 500) : [];
       for (const p of list) { const t = safePath(u, p); if (!t.rel) return send(res, 400, { error: "Can't delete the root folder" }); }
-      for (const p of list) fs.rmSync(safePath(u, p).abs, { recursive: true, force: true });
-      activity(req, 'file.delete', list.slice(0, 5).join(', ') + (list.length > 5 ? ` +${list.length - 5}` : '')); return send(res, 200, { ok: true });
+      const permanent = b.permanent === true;
+      for (const p of list) { const t = safePath(u, p); if (permanent) fs.rmSync(t.abs, { recursive: true, force: true }); else moveToTrash(t.abs, req.user.username); }
+      activity(req, permanent ? 'file.delete' : 'file.trash', list.slice(0, 5).join(', ') + (list.length > 5 ? ` +${list.length - 5}` : '')); return send(res, 200, { ok: true, trashed: !permanent });
     }
     if (op === 'zip') {
       const dir = safePath(u, b.path); const names = (b.names || []).filter(nameOk);
@@ -1858,6 +2074,311 @@ route('POST', '/api/update/rollback', async (req, res) => {
 });
 route('POST', '/api/update/backup', async (req, res) => { const f = await backupPanel(); activity(req, 'update.backup', f); send(res, 201, { file: f }); });
 
+// --- raw uploads (used by DB import and backup upload) ---
+function streamUpload(req, dest, limit = 500 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const tmp = `${dest}.part`; const out = fs.createWriteStream(tmp, { mode: 0o600 }); let size = 0; let over = false;
+    req.on('data', (c) => { size += c.length; if (size > limit && !over) { over = true; req.unpipe(out); out.destroy(); fs.rmSync(tmp, { force: true }); reject(new Error(`File is larger than ${Math.round(limit / 1048576)} MB`)); } });
+    req.pipe(out);
+    out.on('finish', () => { if (over) return; fs.renameSync(tmp, dest); resolve(size); });
+    out.on('error', reject);
+  });
+}
+
+// --- recycle bin ---
+route('GET', '/api/trash', async (req, res) => { const items = trashItems(req.user); send(res, 200, { items, total: items.reduce((a, x) => a + x.size, 0), days: TRASH_DAYS }); });
+route('POST', '/api/trash/([a-z0-9-]+)/restore', async (req, res, [id]) => {
+  try {
+    const m = trashItem(req.user, id);
+    let dest = path.join(HOME, m.rel);
+    if (fs.existsSync(dest)) { const ext = path.extname(dest); dest = `${dest.slice(0, dest.length - ext.length)} (restored ${new Date().toISOString().slice(0, 10)})${ext}`; }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.renameSync(path.join(TRASH, id, 'payload'), dest); fs.rmSync(path.join(TRASH, id), { recursive: true, force: true });
+    activity(req, 'trash.restore', path.relative(HOME, dest)); storageCache = null;
+    send(res, 200, { ok: true, restoredTo: path.relative(HOME, dest).split(path.sep).join('/') });
+  } catch (e) { fileErr(res, e); }
+});
+route('DELETE', '/api/trash/([a-z0-9-]+)', async (req, res, [id]) => { try { trashItem(req.user, id); fs.rmSync(path.join(TRASH, id), { recursive: true, force: true }); activity(req, 'trash.delete', id); storageCache = null; send(res, 200, { ok: true }); } catch (e) { fileErr(res, e); } });
+route('DELETE', '/api/trash', async (req, res) => { const items = trashItems(req.user); for (const m of items) fs.rmSync(path.join(TRASH, m.id), { recursive: true, force: true }); activity(req, 'trash.empty', `${items.length} item(s)`); storageCache = null; send(res, 200, { ok: true, removed: items.length }); });
+
+// --- storage cleanup (admin) ---
+route('GET', '/api/storage', async (req, res) => { if (qs(req).get('fresh')) storageCache = null; send(res, 200, scanStorage()); });
+route('POST', '/api/storage/clean', async (req, res) => {
+  const { id } = await readBody(req); const before = (scanStorage().categories.find((c) => c.id === id) || {}).size || 0;
+  if (DEMO) { storageCache = null; return send(res, 200, { ok: true, freed: before }); }
+  if (id === 'logs') { for (const f of fs.readdirSync(LOGS)) if (f.endsWith('.log')) fs.truncateSync(path.join(LOGS, f), 0); }
+  else if (id === 'trash') fs.rmSync(TRASH, { recursive: true, force: true });
+  else if (id === 'npm') await sh('npm cache clean --force', { timeout: 5 * 60e3 });
+  else if (id === 'pip') fs.rmSync(path.join(HOME, '.cache', 'pip'), { recursive: true, force: true });
+  else if (id === 'apt') await sh('apt-get clean', { timeout: 5 * 60e3 });
+  else if (id === 'tmp') { const t = path.join(PREFIX, 'tmp'); for (const f of fs.readdirSync(t)) { try { const p = path.join(t, f); if (fs.lstatSync(p).mtimeMs < Date.now() - 864e5) fs.rmSync(p, { recursive: true, force: true }); } catch { /* busy */ } } }
+  else return send(res, 400, { error: 'Nothing to clean there' });
+  storageCache = null; const after = (scanStorage().categories.find((c) => c.id === id) || {}).size || 0;
+  activity(req, 'storage.clean', `${id}: freed ${Math.round((before - after) / 1048576)} MB`);
+  send(res, 200, { ok: true, freed: Math.max(0, before - after) });
+});
+
+// --- IP blocks (admin) ---
+route('GET', '/api/security/blocks', async (req, res) => send(res, 200, { settings: config.security, blocked: config.blocked.map((b) => ({ ...b, active: !b.until || b.until > Date.now() })).reverse(), myIp: normIp(req.socket.remoteAddress) }));
+route('POST', '/api/security/blocks', async (req, res) => {
+  const { ip, minutes, reason } = await readBody(req); const clean = normIp(String(ip || '').trim());
+  if (!/^(\d{1,3}\.){3}\d{1,3}$|^[0-9a-f:]{3,39}$/i.test(clean)) return send(res, 400, { error: 'Enter an IP address like 203.0.113.7' });
+  if (clean === normIp(req.socket.remoteAddress)) return send(res, 400, { error: "That's your own address — you'd lock yourself out" });
+  if (!blockIp(clean, reason || 'blocked by an admin', Number(minutes) || 0, 'manual')) return send(res, 400, { error: 'That address is on the allow list or local' });
+  send(res, 201, { ok: true });
+});
+route('DELETE', '/api/security/blocks/([0-9a-fA-F.:]+)', async (req, res, [ip]) => { config.blocked = config.blocked.filter((b) => b.ip !== ip); saveConfig(); syncSshBlocklist(); activity(req, 'security.unblock', ip); send(res, 200, { ok: true }); });
+route('PUT', '/api/security/settings', async (req, res) => {
+  const b = await readBody(req); const s = config.security;
+  if (typeof b.autoBlock === 'boolean') s.autoBlock = b.autoBlock;
+  if (typeof b.sshBlock === 'boolean') { s.sshBlock = b.sshBlock; syncSshBlocklist(); }
+  for (const [k, lo, hi] of [['maxFails', 3, 50], ['windowMin', 1, 1440], ['blockMin', 5, 10080], ['permanentAfter', 2, 20]]) if (Number.isFinite(+b[k])) s[k] = Math.max(lo, Math.min(hi, Math.round(+b[k])));
+  if (Array.isArray(b.allow)) s.allow = [...new Set(b.allow.map((x) => normIp(String(x).trim())).filter((x) => /^[0-9a-f.:]{3,39}$/i.test(x)))].slice(0, 50);
+  saveConfig(); activity(req, 'security.settings', `auto-block ${s.autoBlock ? 'on' : 'off'}`);
+  send(res, 200, s);
+});
+
+// --- SSH keys (admin) ---
+route('GET', '/api/ssh-keys', async (req, res) => {
+  const running = DEMO ? true : (await run('pgrep', ['-f', SSHD_RX])).ok;
+  send(res, 200, { keys: readKeys().map(({ line, key, ...k }) => ({ ...k, short: `${key.slice(0, 12)}…${key.slice(-10)}` })), sshd: running, port: 8022, user: DEMO ? 'u0_a123' : os.userInfo().username, host: HOST });
+});
+route('POST', '/api/ssh-keys', async (req, res) => {
+  const { key, label } = await readBody(req); const m = KEY_RX.exec(String(key || '').trim().replace(/\s+/g, ' '));
+  if (!m) return send(res, 400, { error: "That doesn't look like a public key. It starts with ssh-ed25519, ssh-rsa or ecdsa-… (paste the .pub file, never the private key)" });
+  if (/PRIVATE KEY/.test(key)) return send(res, 400, { error: 'That is a PRIVATE key — never share it. Paste the .pub file instead.' });
+  const fp = fingerprint(m[2]);
+  if (readKeys().some((k) => k.fp === fp)) return send(res, 409, { error: 'This key is already added' });
+  const comment = String(label || m[3] || 'added-from-panel').replace(/[\r\n]/g, ' ').trim().slice(0, 60);
+  let lines = []; try { lines = fs.readFileSync(AUTH_KEYS, 'utf8').split('\n').filter(Boolean); } catch { /* new file */ }
+  writeKeysFile([...lines, `${m[1]} ${m[2]} ${comment}`]);
+  activity(req, 'ssh.key-add', `${comment} ${fp}`);
+  send(res, 201, { ok: true, fp });
+});
+route('DELETE', '/api/ssh-keys', async (req, res) => {
+  const fp = qs(req).get('fp'); const keys = readKeys(); const k = keys.find((x) => x.fp === fp);
+  if (!k) return send(res, 404, { error: 'Key not found' });
+  const lines = fs.readFileSync(AUTH_KEYS, 'utf8').split('\n'); lines.splice(k.line, 1); writeKeysFile(lines.filter(Boolean));
+  activity(req, 'ssh.key-remove', `${k.comment} ${k.fp}`);
+  send(res, 200, { ok: true, left: keys.length - 1 });
+});
+route('POST', '/api/ssh/(start|stop)', async (req, res, [a]) => {
+  const r = DEMO ? { ok: true } : a === 'start' ? await run(path.join(PREFIX, 'bin', 'sshd'), []) : await run('pkill', ['-f', SSHD_RX]);
+  activity(req, `ssh.${a}`, ''); send(res, r.ok || a === 'stop' ? 200 : 500, r.ok || a === 'stop' ? { ok: true } : { error: r.stderr || 'Could not start sshd' });
+});
+
+// --- database export / import ---
+route('GET', '/api/databases/([A-Za-z0-9_]+)/export', async (req, res, [db]) => {
+  if (!DB_NAME_OK(db)) return send(res, 400, { error: 'Bad database name' });
+  const fname = `${db}-${stamp()}.sql.gz`;
+  res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${fname}"` });
+  if (DEMO) return res.end(require('zlib').gzipSync(`-- demo dump of ${db}\n`));
+  const dump = spawn(path.join(PREFIX, 'bin', 'mariadb-dump'), ['--single-transaction', '--routines', '--triggers', db]);
+  const gz = spawn('gzip', ['-c']); dump.stdout.pipe(gz.stdin); gz.stdout.pipe(res);
+  activity(req, 'db.export', db);
+});
+route('POST', '/api/databases/([A-Za-z0-9_]+)/import', async (req, res, [db]) => {
+  if (!DB_NAME_OK(db)) return send(res, 400, { error: 'Database name: letters, numbers and _' });
+  const name = String(qs(req).get('file') || 'upload.sql');
+  if (!/\.(sql|sql\.gz)$/i.test(name)) return send(res, 400, { error: 'Upload a .sql or .sql.gz file' });
+  const tmp = path.join(DEMO ? DATA : path.join(PREFIX, 'tmp'), `import-${Date.now()}${/\.gz$/i.test(name) ? '.sql.gz' : '.sql'}`);
+  try { await streamUpload(req, tmp); } catch (e) { return send(res, 413, { error: e.message }); }
+  const j = newJob(`Import into ${db}`);
+  importSql(j, db, tmp).then(() => { j.status = 'done'; jlog(j, `✓ Imported into ${db}`); activity(null, 'db.import', `${name} → ${db}`); })
+    .catch((e) => { j.status = 'failed'; jlog(j, `✗ ${e.message}`); }).finally(() => fs.rmSync(tmp, { force: true }));
+  send(res, 202, { job: j.id });
+});
+
+// --- backup restore + upload ---
+route('POST', '/api/backups/([\\w.-]+)/restore', async (req, res, [file]) => {
+  if (!BACKUP_RX.test(file) || !fs.existsSync(path.join(BACKUPS, file))) return send(res, 404, { error: 'Backup not found' });
+  const kind = file.includes('-db-') ? 'db' : 'site'; const name = file.replace(/-(site|db)-.*$/, '');
+  const j = newJob(`Restore ${name}`);
+  (async () => {
+    const src = path.join(BACKUPS, file);
+    if (kind === 'site') {
+      const dir = path.join(SITES_DIR, name);
+      if (fs.existsSync(dir)) { jlog(j, `Moving the current ~/sites/${name} to the recycle bin (you can get it back)…`); if (!DEMO) moveToTrash(dir, req.user.username); }
+      jlog(j, `Extracting ${file}…`);
+      if (!DEMO) { const r = await run(path.join(PREFIX, 'bin', 'tar'), ['-xzf', src, '-C', SITES_DIR], { timeout: 30 * 60e3 }); if (!r.ok) throw new Error(r.stderr.trim() || 'extract failed'); }
+      const site = loadSites().find((s) => s.name === name);
+      if (site && site.enabled) { jlog(j, 'Restarting the site…'); await setSiteEnabled(site, true); }
+      else if (!site) jlog(j, `Files restored. No website named "${name}" exists — create one with that name to serve them.`);
+    } else {
+      jlog(j, `Restoring database ${name} from ${file} (existing tables are replaced)…`);
+      if (!DEMO) { const r = await sh(`gzip -dc ${shq(src)} | ${shq(path.join(PREFIX, 'bin', 'mariadb'))}`, { onLine: (l) => jlog(j, l), timeout: 60 * 60e3 }); if (!r.ok) throw new Error(`Restore failed: ${r.out.trim().split('\n').slice(-2).join(' ')}`); }
+    }
+    jlog(j, '✓ Restored'); j.status = 'done';
+    activity(null, 'backup.restore', file); notify('ok', `Restored ${name}`, file, { telegram: false });
+  })().catch((e) => { j.status = 'failed'; jlog(j, `✗ ${e.message}`); });
+  send(res, 202, { job: j.id });
+});
+route('POST', '/api/backups/upload', async (req, res) => {
+  const name = String(qs(req).get('name') || '');
+  if (!BACKUP_RX.test(name)) return send(res, 400, { error: 'Backup files are named like mysite-site-20261204-023000.tar.gz or mydb-db-20261204-023000.sql.gz' });
+  if (fs.existsSync(path.join(BACKUPS, name))) return send(res, 409, { error: 'A backup with that name already exists' });
+  try { const size = await streamUpload(req, path.join(BACKUPS, name), 2 * 1024 * 1024 * 1024); activity(req, 'backup.upload', name); send(res, 201, { ok: true, size }); } catch (e) { send(res, 413, { error: e.message }); }
+});
+
+// --- deploy rollback ---
+route('POST', '/api/sites/([a-z0-9-]+)/rollback', async (req, res, [name]) => { const { sha } = await readBody(req); const j = await deploySite(name, 'rollback', String(sha || '')); activity(req, 'site.rollback', `${name} → ${String(sha).slice(0, 7)}`); send(res, 202, { job: j.id }); });
+route('POST', '/api/sites/([a-z0-9-]+)/resume', async (req, res, [name]) => {
+  const sites = loadSites(); const s = sites.find((x) => x.name === name); if (!s || !s.git) return send(res, 404, { error: 'Unknown site' });
+  delete s.git.pinned; saveSites(sites); activity(req, 'site.resume', name); send(res, 200, { ok: true });
+});
+
+// --- Hermes Agent (admin) ---
+const hermesStatus = async () => {
+  const svc = (await services()).find((s) => s.name === 'hermes-gateway');
+  const env = readEnvFile(HERMES_ENV); const prov = Object.entries(HERMES_PROVIDERS).find(([, k]) => env[k]);
+  let version = null; if (hermesInstalled()) version = DEMO ? 'hermes-agent 0.0.0-demo' : ((await sh(`${shq(HERMES_BIN)} --version`, { timeout: 30000 })).out.trim().split('\n')[0] || null);
+  return {
+    installed: hermesInstalled(), version, arch: DEMO ? 'aarch64' : os.arch(),
+    provider: prov ? prov[0] : null, keyHint: prov ? `…${env[prov[1]].slice(-4)}` : '',
+    telegram: { hasToken: !!env.TELEGRAM_BOT_TOKEN, allowed: env.TELEGRAM_ALLOWED_USERS || '' },
+    gateway: DEMO ? (config.demoGateway ? 'online' : 'stopped') : svc ? svc.status : 'not started',
+    providers: Object.keys(HERMES_PROVIDERS),
+  };
+};
+route('GET', '/api/hermes', async (req, res) => send(res, 200, await hermesStatus()));
+route('POST', '/api/hermes/install', async (req, res) => {
+  const j = newJob('Install Hermes Agent');
+  installHermes(j).then(() => { j.status = 'done'; activity(null, 'hermes.install', ''); notify('ok', 'Hermes Agent installed', 'Add an API key in Apps → Hermes Agent.', { telegram: false }); })
+    .catch((e) => { j.status = 'failed'; jlog(j, `✗ ${e.message}`); });
+  send(res, 202, { job: j.id });
+});
+route('PUT', '/api/hermes/config', async (req, res) => {
+  const b = await readBody(req); const patch = {};
+  if (b.provider !== undefined) {
+    if (!HERMES_PROVIDERS[b.provider]) return send(res, 400, { error: 'Pick a provider' });
+    if (typeof b.apiKey === 'string' && b.apiKey.trim()) {
+      if (/\s/.test(b.apiKey.trim()) || b.apiKey.trim().length < 16) return send(res, 400, { error: "That doesn't look like an API key" });
+      for (const k of Object.values(HERMES_PROVIDERS)) patch[k] = null; // one active provider key at a time
+      patch[HERMES_PROVIDERS[b.provider]] = b.apiKey.trim();
+    }
+  }
+  if (typeof b.telegramToken === 'string' && b.telegramToken.trim()) { if (!/^\d{5,}:[\w-]{30,}$/.test(b.telegramToken.trim())) return send(res, 400, { error: 'Telegram bot token looks like 123456:ABC…' }); patch.TELEGRAM_BOT_TOKEN = b.telegramToken.trim(); }
+  if (typeof b.telegramUsers === 'string') {
+    const ids = b.telegramUsers.split(/[\s,]+/).filter(Boolean);
+    if (ids.some((x) => !/^\d{3,20}$/.test(x))) return send(res, 400, { error: 'Telegram user IDs are numbers, separated by commas' });
+    patch.TELEGRAM_ALLOWED_USERS = ids.length ? ids.join(',') : null;
+  }
+  if (b.removeTelegram) { patch.TELEGRAM_BOT_TOKEN = null; patch.TELEGRAM_ALLOWED_USERS = null; }
+  patch.GATEWAY_ALLOW_ALL_USERS = null; patch.TELEGRAM_ALLOW_ALL_USERS = null; // never allow strangers to a bot with terminal access
+  writeEnvVars(HERMES_ENV, patch);
+  activity(req, 'hermes.config', Object.keys(patch).filter((k) => patch[k] !== null).join(', '));
+  send(res, 200, await hermesStatus());
+});
+route('POST', '/api/hermes/test', async (req, res) => {
+  if (!hermesInstalled()) return send(res, 400, { error: 'Install Hermes first' });
+  if (DEMO) return send(res, 200, { ok: true, reply: 'OK — Hermes is working (demo).' });
+  const r = await sh(`${shq(HERMES_BIN)} -z ${shq('Reply with exactly: OK, Hermes is working.')}`, { timeout: 120000, env: { HERMES_QUIET: '1' } });
+  send(res, r.ok ? 200 : 400, r.ok ? { ok: true, reply: r.out.trim().slice(-400) } : { error: r.out.trim().slice(-400) || 'Hermes did not answer' });
+});
+route('POST', '/api/hermes/gateway/(start|stop)', async (req, res, [a]) => {
+  if (!hermesInstalled()) return send(res, 400, { error: 'Install Hermes first' });
+  const env = readEnvFile(HERMES_ENV);
+  if (a === 'start' && (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_ALLOWED_USERS)) return send(res, 400, { error: 'Add a Telegram bot token and your Telegram user ID first' });
+  if (DEMO) { config.demoGateway = a === 'start'; saveConfig(); return send(res, 200, { ok: true }); }
+  let r;
+  if (a === 'start') { await pm2('delete', 'hermes-gateway'); r = await pm2('start', HERMES_BIN, '--interpreter', 'none', '--name', 'hermes-gateway', '--output', path.join(LOGS, 'hermes-gateway.out.log'), '--error', path.join(LOGS, 'hermes-gateway.err.log'), '--', 'gateway', 'run'); }
+  else r = await pm2('stop', 'hermes-gateway');
+  pm2save(); activity(req, `hermes.gateway-${a}`, '');
+  send(res, r.ok ? 200 : 500, r.ok ? { ok: true } : { error: r.stderr || r.stdout });
+});
+route('POST', '/api/hermes/uninstall', async (req, res) => {
+  if (!DEMO) { await pm2('delete', 'hermes-gateway'); pm2save(); const r = await sh('DEBIAN_FRONTEND=noninteractive apt-get remove -y -q hermes-agent', { timeout: 10 * 60e3 }); if (!r.ok) return send(res, 500, { error: r.out.slice(-300) }); }
+  else { config.demoHermes = false; config.demoGateway = false; saveConfig(); }
+  activity(req, 'hermes.uninstall', 'settings in ~/.hermes kept'); send(res, 200, { ok: true });
+});
+
+// ---------- AI Chat (Hermes, streamed) ----------
+// Each panel chat maps to one Hermes session. We keep our own copy of the transcript so the page
+// can show history instantly; Hermes keeps its own memory/tools context via --resume <session>.
+const AI_FILE = path.join(DATA, 'ai-chats.json');
+let aiChats = readJSON(AI_FILE, []);
+const saveAi = () => writeJSON(AI_FILE, aiChats);
+const aiRuns = new Map(); // chatId -> child process
+const AI_CONTEXT = `(Context for you, not from the user: you are running on an Android phone inside Termux, managed by "Aru Phone Panel". Websites live in ~/sites/<name>, panel data in ~/panel-data, backups in ~/backups. Services run under pm2 (nginx, php-fpm, mariadb, panel…). Prefer short, practical answers. Ask before deleting anything.)\n\n`;
+const aiPublic = (c) => ({ id: c.id, title: c.title, created: c.created, updated: c.updated, count: c.messages.length, running: aiRuns.has(c.id), model: c.model || null });
+function demoStream(prompt, emit, done) {
+  const sid = `demo_${Date.now()}`;
+  const reply = /disk|storage|space/i.test(prompt)
+    ? 'Here is how storage looks on this phone:\n\n| Where | Used |\n|---|---|\n| `~/sites` | 41 MB |\n| `~/.npm` | **1.2 GB** |\n| `~/backups` | 18 MB |\n\nThe npm cache is the biggest thing. You can clear it safely with:\n\n```bash\nnpm cache clean --force\n```\n\nOr use **Storage → npm cache → Clear** in the panel.'
+    : `Sure! I checked the phone for you.\n\n- **nginx**, **php-fpm** and **mariadb** are running\n- 3 websites are configured, 2 are online\n- Memory use is about **58%**\n\nAnything you want me to change?`;
+  const evs = [{ type: 'system', subtype: 'init', model: 'openrouter/demo-model', session_id: sid }, { type: 'tool_use', name: 'terminal', input: { command: /disk|storage|space/i.test(prompt) ? 'du -sh ~/sites ~/.npm ~/backups' : 'pm2 jlist | head' } }, { type: 'tool_result', name: 'terminal', output: /disk|storage|space/i.test(prompt) ? '41M\t/home/sites\n1.2G\t/home/.npm\n18M\t/home/backups' : 'nginx online\nphp-fpm online\nmariadb online' }];
+  const words = reply.split(/(?<=\s)/); let i = 0;
+  const tick = () => {
+    if (evs.length) { emit(evs.shift()); return setTimeout(tick, 350); }
+    if (i < words.length) { emit({ type: 'text', text: words.slice(i, i + 3).join('') }); i += 3; return setTimeout(tick, 45); }
+    emit({ type: 'result', session_id: sid, exit_code: 0, text: reply, duration_ms: 2100, tokens: { input: 820, output: 140 } }); done(0);
+  };
+  setTimeout(tick, 300);
+  return { kill: () => done(130) };
+}
+route('GET', '/api/ai/status', async (req, res) => { const h = await hermesStatus(); send(res, 200, { installed: h.installed, provider: h.provider, version: h.version, ready: h.installed && !!h.provider }); });
+route('GET', '/api/ai/chats', async (req, res) => send(res, 200, aiChats.map(aiPublic).sort((a, b) => b.updated - a.updated)));
+route('GET', '/api/ai/chats/([a-f0-9]+)', async (req, res, [id]) => { const c = aiChats.find((x) => x.id === id); if (!c) return send(res, 404, { error: 'Chat not found' }); send(res, 200, { ...aiPublic(c), messages: c.messages }); });
+route('PUT', '/api/ai/chats/([a-f0-9]+)', async (req, res, [id]) => { const c = aiChats.find((x) => x.id === id); if (!c) return send(res, 404, { error: 'Chat not found' }); const { title } = await readBody(req); if (title) c.title = String(title).slice(0, 80); saveAi(); send(res, 200, aiPublic(c)); });
+route('DELETE', '/api/ai/chats/([a-f0-9]+)', async (req, res, [id]) => {
+  const c = aiChats.find((x) => x.id === id); if (!c) return send(res, 404, { error: 'Chat not found' });
+  const p = aiRuns.get(id); if (p) p.kill('SIGINT');
+  aiChats = aiChats.filter((x) => x.id !== id); saveAi();
+  if (c.sessionId && !DEMO && hermesInstalled()) sh(`${shq(HERMES_BIN)} sessions delete ${shq(c.sessionId)} --yes`, { timeout: 30000 }).catch(() => {});
+  activity(req, 'ai.delete', c.title); send(res, 200, { ok: true });
+});
+route('POST', '/api/ai/chats/([a-f0-9]+)/stop', async (req, res, [id]) => { const p = aiRuns.get(id); if (p) p.kill('SIGINT'); send(res, 200, { ok: !!p }); });
+route('POST', '/api/ai/chat', async (req, res) => {
+  const { chatId, message, yolo } = await readBody(req, 200000);
+  const text = String(message || '').trim();
+  if (!text) return send(res, 400, { error: 'Type a message' });
+  if (!hermesInstalled()) return send(res, 400, { error: 'Install Hermes Agent first (Apps → Hermes Agent)' });
+  if (!DEMO && !Object.values(HERMES_PROVIDERS).some((k) => readEnvFile(HERMES_ENV)[k])) return send(res, 400, { error: 'Add an AI provider API key first (Apps → Hermes Agent)' });
+  let chat = chatId && aiChats.find((x) => x.id === chatId);
+  if (chatId && !chat) return send(res, 404, { error: 'Chat not found' });
+  if (chat && aiRuns.has(chat.id)) return send(res, 409, { error: 'Hermes is still answering in this chat' });
+  if (!chat) { chat = { id: crypto.randomBytes(6).toString('hex'), title: text.replace(/\s+/g, ' ').slice(0, 60), created: Date.now(), updated: Date.now(), messages: [] }; aiChats.push(chat); }
+  const first = !chat.sessionId;
+  chat.messages.push({ role: 'user', text, at: Date.now() });
+  const reply = { role: 'assistant', text: '', tools: [], at: Date.now(), status: 'running' };
+  chat.messages.push(reply); chat.updated = Date.now(); saveAi();
+
+  res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+  const out = (o) => { try { res.write(`${JSON.stringify(o)}\n`); } catch { /* browser left — keep going, history is saved */ } };
+  out({ type: 'chat', chat: aiPublic(chat) });
+  let stderr = ''; let gotResult = false;
+  const handle = (ev) => {
+    if (!ev || typeof ev !== 'object') return;
+    if (ev.type === 'system' && ev.session_id) { chat.sessionId = ev.session_id; if (ev.model) chat.model = ev.model; }
+    else if (ev.type === 'text') reply.text += String(ev.text ?? ev.delta ?? ev.content ?? '');
+    else if (ev.type === 'tool_use') reply.tools.push({ name: String(ev.name || ev.tool || 'tool'), input: ev.input ?? ev.args ?? ev.arguments ?? null, output: null });
+    else if (ev.type === 'tool_result') { const t = [...reply.tools].reverse().find((x) => x.output === null) || reply.tools[reply.tools.length - 1]; const o = ev.output ?? ev.content ?? ev.result ?? ''; if (t) t.output = (typeof o === 'string' ? o : JSON.stringify(o)).slice(0, 4000); }
+    else if (ev.type === 'result') { gotResult = true; if (ev.session_id) chat.sessionId = ev.session_id; if (!reply.text && ev.text) reply.text = String(ev.text); if (ev.error) reply.error = String(ev.error).slice(0, 500); reply.tokens = ev.tokens || null; reply.ms = ev.duration_ms || null; }
+    out(ev);
+  };
+  const finish = (code) => {
+    aiRuns.delete(chat.id);
+    if (!gotResult && code !== 0) reply.error = code === 130 ? 'Stopped' : (stderr.trim().split('\n').slice(-3).join(' ').slice(0, 500) || `Hermes exited with code ${code}`);
+    reply.status = reply.error ? (code === 130 ? 'stopped' : 'error') : 'done';
+    chat.updated = Date.now(); saveAi();
+    out({ type: 'done', status: reply.status, error: reply.error || null, chat: aiPublic(chat) });
+    try { res.end(); } catch { /* closed */ }
+  };
+  if (DEMO) { const p = demoStream(text, handle, finish); aiRuns.set(chat.id, { kill: p.kill }); return; }
+  const args = ['chat', '-q', first ? AI_CONTEXT + text : text, '--format', 'stream-json'];
+  if (chat.sessionId) args.push('--resume', chat.sessionId);
+  if (yolo === true) args.push('--yolo');
+  const p = spawn(HERMES_BIN, args, { cwd: HOME, env: { ...process.env, HERMES_QUIET: '1' } });
+  aiRuns.set(chat.id, p);
+  let buf = '';
+  p.stdout.on('data', (d) => { buf += d; const lines = buf.split('\n'); buf = lines.pop(); for (const l of lines) { if (!l.trim()) continue; try { handle(JSON.parse(l)); } catch { reply.text += `${l}\n`; out({ type: 'text', text: `${l}\n` }); } } });
+  p.stderr.on('data', (d) => { stderr = (stderr + d).slice(-4000); });
+  const killer = setTimeout(() => p.kill('SIGINT'), 15 * 60e3);
+  p.on('close', (code) => { clearTimeout(killer); if (buf.trim()) { try { handle(JSON.parse(buf)); } catch { /* partial */ } } finish(code ?? 1); });
+  p.on('error', (e) => { stderr += e.message; });
+  if (first) activity(req, 'ai.chat', chat.title);
+});
+
 // ---------- server ----------
 const TTYD_PORT = 7681;
 const sameOrigin = (req) => { const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
@@ -1872,6 +2393,8 @@ function proxyTerminal(req, res) {
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
+  const blk = isBlocked(req.socket.remoteAddress);
+  if (blk) { res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;display:grid;place-items:center;min-height:90vh;background:#121211;color:#edebe5"><div style="text-align:center;max-width:420px;padding:20px"><h1 style="margin:0 0 8px">Access blocked</h1><p style="color:#9a968c">Too many failed sign-ins came from this address (${escHtml(req.socket.remoteAddress)}). ${blk.until ? `Try again after ${new Date(blk.until).toLocaleTimeString()}.` : 'Ask the owner to unblock it.'}</p><p style="color:#6d6a62;font-size:13px">Owner: run <code>panel unblock all</code> in Termux.</p></div>`); }
   if (url.pathname === '/terminal' || url.pathname.startsWith('/terminal/')) return proxyTerminal(req, res);
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -1894,7 +2417,7 @@ const server = http.createServer(async (req, res) => {
 });
 // WebSocket for the terminal: only for signed-in sessions from this panel's own pages
 server.on('upgrade', (req, socket, head) => {
-  if (!req.url.startsWith('/terminal/') || !can(sessionUser(req), 'admin') || !sameOrigin(req)) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
+  if (!req.url.startsWith('/terminal/') || isBlocked(req.socket.remoteAddress) || !can(sessionUser(req), 'admin') || !sameOrigin(req)) { socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return; }
   const up = require('net').connect(TTYD_PORT, '127.0.0.1', () => {
     const lines = [`${req.method} ${req.url} HTTP/1.1`];
     for (let i = 0; i < req.rawHeaders.length; i += 2) {

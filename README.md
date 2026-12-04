@@ -46,10 +46,10 @@ Old Android phone lying in a drawer? It's a tiny, silent, battery-backed server.
 
 **🌐 Hosting**
 - **Websites** — static, React/Vite, PHP and Node.js, each on its own port
-- **GitHub deploy** — clone, build and go live; auto-deploy on new commits
+- **GitHub deploy** — clone, build and go live; auto-deploy, history and one-click **rollback**
 - **Domains + HTTPS** — instant public link or your own domain via Cloudflare Tunnel
 - **Environment variables** — `.env` editor per site
-- **Databases** — MariaDB with one-click database + user, phpMyAdmin included
+- **Databases** — MariaDB with one-click database + user, **import / export** `.sql`, phpMyAdmin included
 - **App store** — WordPress, Adminer, Node API & landing-page starters
 
 </td>
@@ -69,12 +69,14 @@ Old Android phone lying in a drawer? It's a tiny, silent, battery-backed server.
 <td valign="top">
 
 **🛠️ Tools**
-- **File manager** — upload (drag & drop), code editor, zip / unzip
+- **File manager** — upload (drag & drop), code editor, zip / unzip, **recycle bin**
 - **Web terminal** — a real Termux shell in your browser
 - **Cron jobs** — schedules with a "next run" preview
-- **Backups** — sites & databases, on a schedule, with retention
+- **Backups** — sites & databases, on a schedule, with retention and one-click **restore**
+- **Storage cleanup** — find big files, caches and old logs, free space safely
 - **Logs** — every log in one place, with search and live mode
 - **Self-update** — panel updates from GitHub with automatic rollback
+- **AI Chat** — one-click install of **Hermes Agent**, then chat with an AI that can check and fix your server
 
 </td>
 <td valign="top">
@@ -83,8 +85,9 @@ Old Android phone lying in a drawer? It's a tiny, silent, battery-backed server.
 - **Multi-user** — admin / developer / viewer roles
 - **Two-factor login** (TOTP) with recovery codes
 - **Activity log**, login history, signed-in sessions
+- **SSH keys** page and **auto IP block** after repeated failed SSH logins
 - **Light / dark / system** theme, 6 accent colours
-- **Command menu** (`Ctrl K`), works great on mobile
+- **Command menu** (`Ctrl K`), welcome tour, works great on mobile
 - Nothing is exposed to the internet unless **you** choose to
 
 </td>
@@ -197,6 +200,7 @@ Everything is one command away inside Termux:
 | `panel update` | Get the newest version from GitHub |
 | `panel reset-password` | New password for the owner account |
 | `panel reset-2fa` | Turn off 2-step login if you lost your authenticator |
+| `panel unblock <ip|all>` | Remove an IP that auto-block locked out |
 | `panel uninstall` | Remove the panel (asks before deleting any data) |
 
 <br>
@@ -315,10 +319,14 @@ panel uninstall     # asks before deleting websites, backups or databases
 
 ## 🗺️ Roadmap
 
-- [ ] One-click backup **restore** + off-phone backups (Google Drive / S3)
-- [ ] Deploy **rollback** and GitHub webhooks
+- [x] One-click backup **restore**
+- [ ] Off-phone backups (Google Drive / S3)
+- [x] Deploy **rollback**
+- [ ] GitHub webhooks
 - [ ] Password-protect a site, redirects, custom 404
-- [ ] Database import/export and query runner
+- [x] Database import / export
+- [x] AI Chat with Hermes Agent
+- [ ] Database query runner
 - [ ] Hindi interface 🇮🇳
 - [ ] Install as an app (PWA)
 

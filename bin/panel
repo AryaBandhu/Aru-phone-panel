@@ -9,6 +9,7 @@
 #   panel password        show the first-login passwords
 #   panel reset-password  make a new password for the owner account
 #   panel reset-2fa       turn off 2-step login for the owner account
+#   panel unblock <ip|all> remove an IP block (if you locked yourself out)
 #   panel uninstall       remove the panel (asks before deleting data)
 
 DATA=~/panel-data
@@ -34,7 +35,7 @@ status() { pm2 ls 2>/dev/null | grep -E "name|online|stopped|errored" | sed 's/�
 case "${1:-start}" in
   start|open|"")
     termux-wake-lock 2>/dev/null
-    pgrep -x sshd >/dev/null || { command -v sshd >/dev/null && sshd; }
+    pgrep -f '(^|/)bin/sshd( |$)' >/dev/null || { command -v sshd >/dev/null && sshd; }
     rm -f "$DATA/maintenance"
     echo "Starting services..."
     if ! pm2 resurrect >/dev/null 2>&1 || [ "$(pm2 jlist 2>/dev/null | grep -c '"online"')" = "0" ]; then
@@ -70,7 +71,14 @@ case "${1:-start}" in
     node -e 'const os=require("os"),fs=require("fs"),c=require("crypto");const f=os.homedir()+"/panel-data/panel.json";const j=JSON.parse(fs.readFileSync(f));const u=j.users.find(x=>x.owner);const pw=c.randomBytes(12).toString("base64").replace(/[^A-Za-z0-9]/g,"").slice(0,12);u.salt=c.randomBytes(16).toString("hex");u.hash=c.scryptSync(pw,u.salt,64).toString("hex");u.mustChange=true;fs.writeFileSync(f,JSON.stringify(j),{mode:0o600});console.log("Username: "+u.username+"\nNew password: "+pw);'
     pm2 start panel >/dev/null 2>&1
     echo -e "${Y}Sign in and change it in Settings → Account.${N}" ;;
+  unblock)
+    [ -z "${2:-}" ] && { echo "Usage: panel unblock <ip>|all"; exit 1; }
+    pm2 stop panel >/dev/null 2>&1
+    node -e 'const f=require("os").homedir()+"/panel-data/panel.json";const fs=require("fs");const c=JSON.parse(fs.readFileSync(f));const ip=process.argv[1];const n=(c.blocked||[]).length;c.blocked=ip==="all"?[]:(c.blocked||[]).filter(b=>b.ip!==ip);fs.writeFileSync(f,JSON.stringify(c),{mode:0o600});console.log("Removed "+(n-c.blocked.length)+" block(s)");' "$2"
+    rm -f "$PREFIX/etc/ssh/sshd_config.d/aru-blocklist.conf" && pkill -HUP -f '(^|/)bin/sshd( |$)' 2>/dev/null
+    pm2 start panel >/dev/null 2>&1
+    echo -e "${G}Unblocked.${N} Add your own devices under Security → Blocked IPs → Never block." ;;
   uninstall) bash "$APP/uninstall.sh" ;;
-  help|-h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+  help|-h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "Unknown command. Try: panel help" ;;
 esac

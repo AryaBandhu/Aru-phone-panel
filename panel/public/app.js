@@ -317,6 +317,7 @@ $('#meBtn').addEventListener('click', (e) => {
     { icon: 'palette', label: 'Appearance', run: () => go('settings', 'appearance') },
     { icon: effectiveTheme() === 'dark' ? 'sun' : 'moon', label: effectiveTheme() === 'dark' ? 'Light mode' : 'Dark mode', run: () => $('#themeBtn').click() },
     { icon: 'search', label: 'Command menu  (Ctrl K)', run: openPalette },
+    { icon: 'sparkle', label: 'Take the tour', run: () => { go('overview'); setTimeout(() => startTour(0), 400); } },
     '-',
     { icon: 'logout', label: 'Sign out', run: logout },
   ]);
@@ -472,7 +473,7 @@ PAGES.overview = {
   },
   bind() { $$('#rangeSeg button').forEach((b) => { b.onclick = () => { metricsRange = b.dataset.r; go('overview'); }; }); },
 };
-const ACTIONS = { login: 'Signed in', 'login.failed': 'Failed sign-in', 'site.create': 'Created website', 'site.start': 'Started website', 'site.stop': 'Stopped website', 'site.restart': 'Restarted website', 'site.delete': 'Deleted website', 'site.update': 'Updated website', 'service.start': 'Started service', 'service.stop': 'Stopped service', 'service.restart': 'Restarted service', 'db.create': 'Created database', 'backup.create': 'Created backup', 'backup.delete': 'Deleted backup', 'account.password': 'Changed password', 'account.username': 'Changed username', 'account.sessions': 'Signed out other sessions', 'watchdog.restart': 'Watchdog restarted', 'watchdog.update': 'Changed watchdog', 'schedule.run': 'Scheduled backup ran', 'schedule.add': 'Added backup schedule', 'schedule.delete': 'Deleted backup schedule', '2fa.enable': 'Turned on 2-step login', '2fa.disable': 'Turned off 2-step login', '2fa.recovery-used': 'Used a recovery code', 'alerts.update': 'Changed alert settings', 'monitor.add': 'Added monitor', 'monitor.delete': 'Removed monitor', 'site.deploy': 'Deployed', 'site.git': 'Connected repository', 'site.env': 'Changed environment', 'domain.share': 'Shared site publicly', 'domain.unshare': 'Stopped public link', 'domain.connect': 'Connected Cloudflare', 'domain.disconnect': 'Disconnected Cloudflare', 'domain.map': 'Added domain', 'app.install': 'Installed app', 'cron.add': 'Added cron job', 'cron.delete': 'Deleted cron job', 'terminal.start': 'Started terminal', 'terminal.stop': 'Stopped terminal', 'user.add': 'Added user', 'user.role': 'Changed role', 'user.disable': 'Disabled user', 'user.enable': 'Enabled user', 'user.delete': 'Deleted user', 'user.reset-password': 'Reset password', 'user.reset-2fa': 'Removed 2-step login', 'user.signout': 'Signed user out', 'file.save': 'Edited file', 'file.upload': 'Uploaded file', 'file.delete': 'Deleted files', 'file.rename': 'Renamed', 'file.mkdir': 'New folder', 'file.newfile': 'New file', 'file.zip': 'Zipped', 'file.unzip': 'Extracted', 'update.packages': 'Updated packages', 'update.panel': 'Updated panel', 'update.rollback': 'Restored panel version', 'update.backup': 'Backed up panel' };
+const ACTIONS = { login: 'Signed in', 'login.failed': 'Failed sign-in', 'site.create': 'Created website', 'site.start': 'Started website', 'site.stop': 'Stopped website', 'site.restart': 'Restarted website', 'site.delete': 'Deleted website', 'site.update': 'Updated website', 'service.start': 'Started service', 'service.stop': 'Stopped service', 'service.restart': 'Restarted service', 'db.create': 'Created database', 'backup.create': 'Created backup', 'backup.delete': 'Deleted backup', 'account.password': 'Changed password', 'account.username': 'Changed username', 'account.sessions': 'Signed out other sessions', 'watchdog.restart': 'Watchdog restarted', 'watchdog.update': 'Changed watchdog', 'schedule.run': 'Scheduled backup ran', 'schedule.add': 'Added backup schedule', 'schedule.delete': 'Deleted backup schedule', '2fa.enable': 'Turned on 2-step login', '2fa.disable': 'Turned off 2-step login', '2fa.recovery-used': 'Used a recovery code', 'alerts.update': 'Changed alert settings', 'monitor.add': 'Added monitor', 'monitor.delete': 'Removed monitor', 'site.deploy': 'Deployed', 'site.git': 'Connected repository', 'site.env': 'Changed environment', 'domain.share': 'Shared site publicly', 'domain.unshare': 'Stopped public link', 'domain.connect': 'Connected Cloudflare', 'domain.disconnect': 'Disconnected Cloudflare', 'domain.map': 'Added domain', 'app.install': 'Installed app', 'cron.add': 'Added cron job', 'cron.delete': 'Deleted cron job', 'terminal.start': 'Started terminal', 'terminal.stop': 'Stopped terminal', 'user.add': 'Added user', 'user.role': 'Changed role', 'user.disable': 'Disabled user', 'user.enable': 'Enabled user', 'user.delete': 'Deleted user', 'user.reset-password': 'Reset password', 'user.reset-2fa': 'Removed 2-step login', 'user.signout': 'Signed user out', 'file.save': 'Edited file', 'file.upload': 'Uploaded file', 'file.delete': 'Deleted files', 'file.rename': 'Renamed', 'file.mkdir': 'New folder', 'file.newfile': 'New file', 'file.zip': 'Zipped', 'file.unzip': 'Extracted', 'update.packages': 'Updated packages', 'update.panel': 'Updated panel', 'update.rollback': 'Restored panel version', 'update.backup': 'Backed up panel', 'file.trash': 'Moved to recycle bin', 'trash.restore': 'Restored from bin', 'trash.delete': 'Deleted from bin', 'trash.empty': 'Emptied recycle bin', 'storage.clean': 'Freed storage', 'security.block': 'Blocked address', 'security.unblock': 'Unblocked address', 'security.settings': 'Changed auto-block', 'ssh.key-add': 'Added SSH key', 'ssh.key-remove': 'Removed SSH key', 'ssh.start': 'Started SSH', 'ssh.stop': 'Stopped SSH', 'db.export': 'Exported database', 'db.import': 'Imported database', 'backup.restore': 'Restored backup', 'backup.upload': 'Uploaded backup', 'site.rollback': 'Rolled back', 'site.resume': 'Resumed auto-deploy', 'hermes.install': 'Installed Hermes', 'hermes.config': 'Changed Hermes settings', 'hermes.gateway-start': 'Started Hermes bot', 'hermes.gateway-stop': 'Stopped Hermes bot', 'hermes.uninstall': 'Uninstalled Hermes', 'ai.chat': 'Started AI chat', 'ai.delete': 'Deleted AI chat' };
 const actionLabel = (a) => ACTIONS[a] || a;
 
 // ============ Websites ============
@@ -599,6 +600,8 @@ async function siteDrawer(name, tab = 'overview') {
           <div class="row between wrap"><label class="row small" style="gap:10px;cursor:pointer"><label class="switch"><input type="checkbox" name="auto" ${g.auto ? 'checked' : ''}><span></span></label>Auto-deploy new commits</label><div class="row">${s.git ? '<button type="button" class="btn ghost danger" id="gitRm">Disconnect</button>' : ''}<button class="btn primary">${s.git ? 'Save' : 'Connect & deploy'}</button></div></div>
           <div class="err" id="gitErr"></div></form></div></div>
         ${s.type === 'static' ? '<p class="small muted">React/Vite: build <code>npm ci && npm run build</code>, output <code>dist</code> (Vite) or <code>build</code> (Create React App). Building on the phone can take a few minutes.</p>' : ''}
+        ${g.pinned ? `<div class="banner rise">${icon('alert')}<div style="flex:1"><b>Rolled back.</b> <span class="small">Commit <code>${esc(g.pinned.slice(0, 7))}</code> is live and auto-deploy is paused, so new pushes won't replace it.</span></div><button class="btn sm" id="resumeAuto">Resume auto-deploy</button></div>` : ''}
+        ${(g.history || []).length ? `<div class="card mt rise" style="--i:2"><div class="card-head"><h2>${icon('clock')} Deploy history</h2><span class="hint small muted">roll back to any of these</span></div><div class="card-body"><div class="list">${g.history.map((h, i) => { const live = h.sha === (g.pinned || g.lastSha); return `<div class="li"><span class="dot ${live ? 'ok' : ''}"></span><div class="grow1" style="min-width:0"><div class="small" style="font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><code>${esc(h.sha.slice(0, 7))}</code> ${esc(h.msg)}</div><div class="tiny muted">${ago(h.at)} · ${esc(h.reason)}</div></div>${live ? '<span class="badge ok plain">Live</span>' : `<button class="btn sm" data-rb="${esc(h.sha)}">${icon('refresh')}Roll back</button>`}</div>`; }).join('')}</div></div></div>` : ''}
         <div class="card mt rise" style="--i:2"><div class="card-head"><h2>Last deploy log</h2></div><div class="card-body"><pre class="logs" id="dlog">${esc(dl.log.trim() || 'No deploys yet.')}</pre></div></div>`;
       hydrate(body);
       const box = $('#dlog', body); box.scrollTop = box.scrollHeight;
@@ -610,6 +613,12 @@ async function siteDrawer(name, tab = 'overview') {
         show('deploy');
       };
       const db = $('#deployBtn', body); if (db) db.onclick = () => startDeploy().catch((e) => toast(e.message, true));
+      $$('[data-rb]', body).forEach((b) => { b.onclick = async () => {
+        if (!(await confirmBox({ title: `Roll back to ${esc(b.dataset.rb.slice(0, 7))}?`, text: 'That commit is fetched, rebuilt and put live. Auto-deploy pauses so the next push does not undo it — resume it any time.', ok: 'Roll back' }))) return;
+        const r = await api(`/api/sites/${name}/rollback`, { method: 'POST', body: { sha: b.dataset.rb } }).catch((e) => toast(e.message, true));
+        if (r) { const j = await followJob(r.job, (jj) => { box.textContent = jj.log.join('\n'); box.scrollTop = box.scrollHeight; }); toast(j.status === 'done' ? 'Rolled back' : 'Rollback failed — see the log', j.status !== 'done'); const fresh = (await api('/api/sites')).find((x) => x.name === name); Object.assign(s, fresh); show('deploy'); }
+      }; });
+      const ra = $('#resumeAuto', body); if (ra) ra.onclick = () => busy(ra, async () => { await api(`/api/sites/${name}/resume`, { method: 'POST' }); toast('Auto-deploy resumed'); const fresh = (await api('/api/sites')).find((x) => x.name === name); Object.assign(s, fresh); delete s.git.pinned; show('deploy'); });
       if (dl.running) followJob(null, null, name).then(() => show('deploy'));
       const gf = $('#gitForm', body);
       gf.onsubmit = (e) => { e.preventDefault(); busy($('button.primary', gf), async () => {
@@ -686,7 +695,7 @@ async function siteDrawer(name, tab = 'overview') {
 // ============ Databases ============
 PAGES.databases = {
   title: 'Databases', sub: 'MariaDB on this phone',
-  actions: () => `<a class="btn" href="http://${esc(ME.host)}:8082" target="_blank" rel="noopener">${icon('ext')}<span class="hide-sm">phpMyAdmin</span></a><button class="btn primary" onclick="newDatabase()">${icon('plus')}<span class="hide-sm">New database</span></button>`,
+  actions: () => `<a class="btn" href="http://${esc(ME.host)}:8082" target="_blank" rel="noopener">${icon('ext')}<span class="hide-sm">phpMyAdmin</span></a><button class="btn" id="impBtn">${icon('upload')}<span class="hide-sm">Import .sql</span></button><button class="btn primary" onclick="newDatabase()">${icon('plus')}<span class="hide-sm">New database</span></button>`,
   async render() {
     const dbs = await api('/api/databases');
     if (!dbs.length) return `<div class="card empty rise mt"><div class="ico">${icon('db')}</div><h3>No databases yet</h3><p>Create one for WordPress, Laravel or your own app — a user and password can be made for you.</p><button class="btn primary" onclick="newDatabase()">${icon('plus')}New database</button></div>`;
@@ -700,11 +709,15 @@ PAGES.databases = {
       <thead><tr><th>Database</th><th class="hide-sm">Tables</th><th>Size</th><th></th></tr></thead><tbody>
       ${dbs.map((x, i) => `<tr><td><div class="ident"><span class="tile">${icon('db')}</span><b class="mono">${esc(x.name)}</b></div></td><td class="hide-sm num muted">${x.tables}</td>
         <td style="min-width:160px"><div class="row"><div class="meter" style="flex:1;max-width:140px"><span class="grow" style="--i:${i};width:${Math.max(3, pct(x.size, max))}%"></span></div><span class="small muted num">${bytes(x.size)}</span></div></td>
-        <td><div class="actions"><button class="btn sm" data-bk="${esc(x.name)}">${icon('archive')}<span class="hide-sm">Backup</span></button><a class="btn sm" target="_blank" rel="noopener" href="http://${esc(ME.host)}:8082/index.php?route=/database/structure&db=${encodeURIComponent(x.name)}">${icon('ext')}<span class="hide-sm">Open</span></a></div></td></tr>`).join('')}
+        <td><div class="actions"><button class="btn sm" data-bk="${esc(x.name)}">${icon('archive')}<span class="hide-sm">Backup</span></button><a class="btn sm icon" title="Export (.sql.gz)" href="/api/databases/${encodeURIComponent(x.name)}/export">${icon('download')}</a><button class="btn sm icon" title="Import a .sql file into this database" data-imp="${esc(x.name)}">${icon('upload')}</button><a class="btn sm" target="_blank" rel="noopener" href="http://${esc(ME.host)}:8082/index.php?route=/database/structure&db=${encodeURIComponent(x.name)}">${icon('ext')}<span class="hide-sm">Open</span></a></div></td></tr>`).join('')}
       </tbody></table></div></div>
       <p class="small muted mt">Connect from PHP with host <code>localhost</code>. Deleting databases and editing data is done in phpMyAdmin.</p>`;
   },
-  bind() { $$('[data-bk]').forEach((b) => { b.onclick = () => busy(b, async () => { const r = await api('/api/backups', { method: 'POST', body: { kind: 'db', name: b.dataset.bk } }); toast(`Backup saved: ${r.file}`); }); }); },
+  bind() {
+    $$('[data-bk]').forEach((b) => { b.onclick = () => busy(b, async () => { const r = await api('/api/backups', { method: 'POST', body: { kind: 'db', name: b.dataset.bk } }); toast(`Backup saved: ${r.file}`); }); });
+    $$('[data-imp]').forEach((b) => { b.onclick = () => importDb(b.dataset.imp); });
+    const ib = $('#impBtn'); if (ib) ib.onclick = () => importDb('');
+  },
 };
 function newDatabase() {
   const d = dialog({
@@ -794,16 +807,24 @@ PAGES.backups = {
     return `<div class="card mt rise"><div class="card-body"><form id="bkForm" class="row wrap" style="gap:12px">
         <div style="flex:1;min-width:220px"><div class="small muted" style="margin-bottom:6px;font-weight:550">Back up</div>
         <select name="what" required>${sites.length || dbs.length ? '' : '<option value="">Nothing to back up yet</option>'}${sites.length ? `<optgroup label="Websites">${sites.map((s) => `<option value="site:${esc(s.name)}">${esc(s.name)} — files</option>`).join('')}</optgroup>` : ''}${dbs.length ? `<optgroup label="Databases">${dbs.map((x) => `<option value="db:${esc(x.name)}">${esc(x.name)} — SQL dump</option>`).join('')}</optgroup>` : ''}</select></div>
-        <button class="btn primary" style="align-self:flex-end;height:38px" ${sites.length || dbs.length ? '' : 'disabled'}>${icon('archive')}Create backup</button></form></div></div>
+        <button class="btn primary" style="align-self:flex-end;height:38px" ${sites.length || dbs.length ? '' : 'disabled'}>${icon('archive')}Create backup</button>
+        <label class="btn" style="align-self:flex-end;height:38px;cursor:pointer" title="Upload a backup made earlier (…-site-…tar.gz or …-db-…sql.gz)">${icon('upload')}Upload backup<input type="file" id="bkUp" accept=".gz" hidden></label></form></div></div>
       ${list.length ? `<div class="card mt rise" style="--i:1"><div class="card-head"><h2>${plural(list.length, 'backup')}</h2><span class="hint small muted">${bytes(total)} total</span></div><div class="table-wrap" style="margin-top:8px"><table>
         <thead><tr><th>File</th><th>Type</th><th class="hide-sm">Size</th><th class="hide-sm">Created</th><th></th></tr></thead><tbody>
         ${list.map((b) => `<tr><td><div class="ident"><span class="tile">${icon(b.kind === 'db' ? 'db' : 'globe')}</span><span class="mono small" style="word-break:break-all">${esc(b.file)}</span></div></td><td><span class="tag">${b.kind === 'db' ? 'Database' : 'Website'}</span></td><td class="hide-sm num muted">${bytes(b.size)}</td><td class="hide-sm muted">${ago(b.created)}</td>
-        <td><div class="actions"><a class="btn sm" href="/api/backups/${encodeURIComponent(b.file)}/download">${icon('download')}<span class="hide-sm">Download</span></a><button class="btn sm icon danger" title="Delete" data-del="${esc(b.file)}">${icon('trash')}</button></div></td></tr>`).join('')}
+        <td><div class="actions"><button class="btn sm" data-restore="${esc(b.file)}" data-kind="${b.kind}" data-name="${esc(b.name)}">${icon('refresh')}<span class="hide-sm">Restore</span></button><a class="btn sm icon" title="Download" href="/api/backups/${encodeURIComponent(b.file)}/download">${icon('download')}</a><button class="btn sm icon danger" title="Delete" data-del="${esc(b.file)}">${icon('trash')}</button></div></td></tr>`).join('')}
         </tbody></table></div></div>` : `<div class="card empty mt rise" style="--i:1"><div class="ico">${icon('archive')}</div><h3>No backups yet</h3><p>Back up a website's files or a database dump. Download them to keep a copy off the phone.</p></div>`}`;
   },
   bind() {
     const f = $('#bkForm');
     f.onsubmit = (e) => { e.preventDefault(); const [kind, name] = f.what.value.split(':'); if (!name) return; busy($('button', f), async () => { const r = await api('/api/backups', { method: 'POST', body: { kind, name } }); toast(`Backup created · ${r.file}`); go('backups'); }); };
+    $$('[data-restore]').forEach((b) => { b.onclick = async () => {
+      const site = b.dataset.kind === 'site';
+      if (!(await confirmBox({ title: `Restore ${esc(b.dataset.name)}?`, text: site ? `The current files in <code>~/sites/${esc(b.dataset.name)}</code> move to the <b>recycle bin</b> (you can get them back), then this backup's files are put in place.` : `Tables in the <b>${esc(b.dataset.name)}</b> database are <b>replaced</b> with the ones in this backup. Make a fresh backup first if you're unsure.`, ok: 'Restore', danger: !site }))) return;
+      const r = await api(`/api/backups/${encodeURIComponent(b.dataset.restore)}/restore`, { method: 'POST' }).catch((e) => toast(e.message, true));
+      if (r) jobDialog(`Restoring ${b.dataset.name}`, r.job, { onDone: () => go('backups') });
+    }; });
+    $('#bkUp').onchange = (e) => { const f = e.target.files[0]; if (f) uploadFile(`/api/backups/upload?name=${encodeURIComponent(f.name)}`, f).then(() => { toast(`Uploaded ${f.name}`); go('backups'); }).catch((er) => toast(er.message, true)); };
     $$('[data-del]').forEach((b) => { b.onclick = async () => { if (!(await confirmBox({ title: 'Delete backup?', text: `<code>${esc(b.dataset.del)}</code> will be permanently removed from the phone. This cannot be undone.`, ok: 'Delete', danger: true }))) return; await api(`/api/backups/${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' }).then(() => { toast('Backup deleted'); go('backups'); }).catch((e) => toast(e.message, true)); }; });
   },
 };
@@ -1452,7 +1473,7 @@ PAGES.files = {
     return `<div class="card mt rise drop" id="fmDrop">
       <div class="fm-bar"><div class="crumbs"><a data-nav="">${icon('home')} ${esc(r.root)}</a>${parts.map((p, i) => `<span class="sep">/</span><a data-nav="${esc(parts.slice(0, i + 1).join('/'))}">${esc(p)}</a>`).join('')}</div>
         <div class="row wrap" style="gap:6px"><span id="fmSelActs" class="row hidden" style="gap:6px"><button class="btn sm" id="fmZip">${icon('archive')}Zip</button><button class="btn sm danger" id="fmDel">${icon('trash')}Delete</button></span>
-        <button class="btn sm" id="fmNewFile">${icon('file')}New file</button><button class="btn sm" id="fmNewDir">${icon('folder')}New folder</button><label class="btn sm primary" style="cursor:pointer">${icon('upload')}Upload<input type="file" multiple id="fmUp" hidden></label></div></div>
+        <button class="btn sm" id="fmBin" title="Recycle bin">${icon('trash')}<span class="hide-sm">Bin</span></button><button class="btn sm" id="fmNewFile">${icon('file')}New file</button><button class="btn sm" id="fmNewDir">${icon('folder')}New folder</button><label class="btn sm primary" style="cursor:pointer">${icon('upload')}Upload<input type="file" multiple id="fmUp" hidden></label></div></div>
       <div id="fmProg"></div>
       <div class="table-wrap"><table><thead><tr><th style="width:34px"><input type="checkbox" id="fmAll"></th><th>Name</th><th class="hide-sm">Size</th><th class="hide-sm">Modified</th><th></th></tr></thead><tbody>
       ${fmPath ? `<tr class="fm-row"><td></td><td><a class="fm-name" data-nav="${esc(parts.slice(0, -1).join('/'))}"><span class="fm-ico dir">${icon('arrow')}</span><span class="muted">..</span></a></td><td class="hide-sm"></td><td class="hide-sm"></td><td></td></tr>` : ''}
@@ -1472,7 +1493,8 @@ PAGES.files = {
     $$('[data-sel]').forEach((c) => { c.onchange = () => { c.checked ? fmSel.add(c.dataset.sel) : fmSel.delete(c.dataset.sel); c.closest('tr').classList.toggle('sel', c.checked); selActs(); }; });
     $('#fmAll').onchange = (e) => { $$('[data-sel]').forEach((c) => { c.checked = e.target.checked; c.onchange(); }); };
     const rel = (n) => (fmPath ? `${fmPath}/${n}` : n);
-    $('#fmDel').onclick = async () => { const n = [...fmSel]; if (!(await confirmBox({ title: `Delete ${plural(n.length, 'item')}?`, text: `${n.slice(0, 6).map((x) => `<code>${esc(x)}</code>`).join(' ')}${n.length > 6 ? ' …' : ''}<br><br>This is permanent — there is no recycle bin.`, ok: 'Delete permanently', danger: true }))) return; await api('/api/files/delete', { method: 'POST', body: { paths: n.map(rel) } }).then(() => toast('Deleted')).catch((e) => toast(e.message, true)); go('files'); };
+    $('#fmDel').onclick = async () => { const n = [...fmSel]; if (!(await confirmBox({ title: `Move ${plural(n.length, 'item')} to the recycle bin?`, text: `${n.slice(0, 6).map((x) => `<code>${esc(x)}</code>`).join(' ')}${n.length > 6 ? ' …' : ''}<br><br>You can restore them from the bin for 30 days.`, ok: 'Move to bin', danger: true }))) return; await api('/api/files/delete', { method: 'POST', body: { paths: n.map(rel) } }).then(() => toast('Moved to the recycle bin')).catch((e) => toast(e.message, true)); go('files'); };
+    $('#fmBin').onclick = () => openTrash();
     $('#fmZip').onclick = (e) => busy(e.currentTarget, async () => { const r = await api('/api/files/zip', { method: 'POST', body: { path: fmPath, names: [...fmSel] } }); toast(`Created ${r.name}`); go('files'); });
     const ask = (title, label, val = '') => new Promise((resolve) => { const d = dialog({ title, body: `<form id="askF"><label class="field">${label}<input name="v" value="${esc(val)}" required autocomplete="off"></label><div class="err" id="askErr"></div></form>`, foot: '<button class="btn" data-close>Cancel</button><button class="btn primary" form="askF">OK</button>' }); const f = $('#askF', d); f.v.focus(); f.v.select(); f.onsubmit = (e) => { e.preventDefault(); resolve({ v: f.v.value.trim(), err: (m) => { $('#askErr', d).textContent = m; } }); }; });
     $('#fmNewDir').onclick = async () => { const a = await ask('New folder', 'Folder name'); try { await api('/api/files/mkdir', { method: 'POST', body: { path: fmPath, name: a.v } }); closeOverlay(); go('files'); } catch (e) { a.err(e.message); } };
@@ -1484,7 +1506,8 @@ PAGES.files = {
       { icon: 'archive', label: 'Zip', run: () => api('/api/files/zip', { method: 'POST', body: { path: fmPath, names: [b.dataset.name] } }).then((r) => { toast(`Created ${r.name}`); go('files'); }).catch((e) => toast(e.message, true)) },
       { icon: 'copy', label: 'Copy path', run: () => copy(`~/${p}`) },
       '-',
-      { icon: 'trash', label: 'Delete', run: async () => { if (!(await confirmBox({ title: `Delete ${esc(b.dataset.name)}?`, text: 'This is permanent — there is no recycle bin.', ok: 'Delete permanently', danger: true }))) return; await api('/api/files/delete', { method: 'POST', body: { paths: [p] } }).then(() => toast('Deleted')).catch((e) => toast(e.message, true)); go('files'); } },
+      { icon: 'trash', label: 'Move to bin', run: async () => { await api('/api/files/delete', { method: 'POST', body: { paths: [p] } }).then(() => toast(`${b.dataset.name} moved to the recycle bin`)).catch((e) => toast(e.message, true)); go('files'); } },
+      { icon: 'x', label: 'Delete permanently', run: async () => { if (!(await confirmBox({ title: `Delete ${esc(b.dataset.name)} forever?`, text: 'It skips the recycle bin and cannot be undone.', ok: 'Delete forever', danger: true, typeToConfirm: b.dataset.name }))) return; await api('/api/files/delete', { method: 'POST', body: { paths: [p], permanent: true } }).then(() => toast('Deleted')).catch((e) => toast(e.message, true)); go('files'); } },
     ]); }; });
     const upload = async (files) => {
       const prog = $('#fmProg');
@@ -1580,11 +1603,398 @@ PAGES.analytics = {
   },
 };
 
+// ============ upload helper (raw body, with progress) ============
+function uploadFile(url, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest(); x.open('POST', url); x.setRequestHeader('X-Requested-With', 'phone-panel');
+    x.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    x.onload = () => { let d = {}; try { d = JSON.parse(x.responseText); } catch { /* */ } x.status < 300 ? resolve(d) : reject(new Error(d.error || `Upload failed (${x.status})`)); };
+    x.onerror = () => reject(new Error('Upload failed — connection lost'));
+    x.send(file);
+  });
+}
+
+// ============ recycle bin ============
+async function openTrash() {
+  const t = await api('/api/trash');
+  const d = drawer({ title: `${icon('trash')} Recycle bin`, sub: `${plural(t.items.length, 'item')} · ${bytes(t.total)} · kept ${t.days} days`, actions: t.items.length ? `<button class="btn sm danger" id="trEmpty">${icon('trash')}Empty bin</button>` : '',
+    body: t.items.length ? `<div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th class="hide-sm">Was in</th><th class="hide-sm">Size</th><th>Deleted</th><th></th></tr></thead><tbody>
+      ${t.items.map((m) => `<tr><td><div class="ident"><span class="fm-ico ${m.type === 'dir' ? 'dir' : ''}">${m.type === 'dir' ? icon('folder') : esc(extOf(m.name).slice(0, 4) || '·')}</span><b style="font-weight:550">${esc(m.name)}</b></div></td><td class="hide-sm mono small muted">~/${esc(m.rel.split('/').slice(0, -1).join('/'))}</td><td class="hide-sm small muted num">${bytes(m.size)}</td><td class="small muted">${ago(m.at)}<div class="tiny faint">gone in ${Math.max(1, Math.ceil((m.expires - Date.now()) / 864e5))} d</div></td>
+      <td><div class="actions"><button class="btn sm" data-tres="${m.id}">${icon('refresh')}Restore</button><button class="btn sm icon ghost danger" title="Delete forever" data-tdel="${m.id}">${icon('x')}</button></div></td></tr>`).join('')}
+      </tbody></table></div></div>` : `<div class="empty"><div class="ico">${icon('trash')}</div><h3>The bin is empty</h3><p>Files you delete in the File Manager wait here for ${t.days} days before they're gone for good.</p></div>` });
+  $$('[data-tres]', d).forEach((b) => { b.onclick = () => busy(b, async () => { const r = await api(`/api/trash/${b.dataset.tres}/restore`, { method: 'POST' }); toast(`Restored to ~/${r.restoredTo}`); openTrash(); if (current.page === 'files') go('files'); }); });
+  $$('[data-tdel]', d).forEach((b) => { b.onclick = async () => { if (!(await confirmBox({ title: 'Delete forever?', text: 'This item cannot be recovered afterwards.', ok: 'Delete forever', danger: true }))) return; await api(`/api/trash/${b.dataset.tdel}`, { method: 'DELETE' }).catch((e) => toast(e.message, true)); openTrash(); }; });
+  const em = $('#trEmpty', d); if (em) em.onclick = async () => { if (!(await confirmBox({ title: 'Empty the recycle bin?', text: `${plural(t.items.length, 'item')} (${bytes(t.total)}) will be deleted forever.`, ok: 'Empty bin', danger: true }))) return; const r = await api('/api/trash', { method: 'DELETE' }); toast(`Deleted ${plural(r.removed, 'item')}`); openTrash(); };
+}
+window.openTrash = openTrash;
+
+// ============ database import ============
+async function importDb(target) {
+  const dbs = await api('/api/databases').catch(() => []);
+  const d = dialog({ title: 'Import a .sql file', body: `<form id="impF">
+      <label class="field">Into database<select name="db">${dbs.map((x) => `<option ${x.name === target ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="__new">+ New database…</option></select></label>
+      <label class="field ${dbs.length && target !== '__new' ? 'hidden' : ''}" id="newDbF">New database name<input name="newdb" placeholder="my_app" pattern="[A-Za-z0-9_]{1,64}"></label>
+      <label class="field">File<input type="file" name="file" accept=".sql,.gz" required style="padding:7px 10px"><span class="help"><code>.sql</code> or <code>.sql.gz</code>, up to 500 MB — e.g. an export from phpMyAdmin or another host.</span></label>
+      <div class="callout mb">${icon('alert')}<div>Tables in the file <b>replace</b> tables with the same name. Back up first if the database has data.</div></div>
+      <div class="meter hidden" id="impBar"><span style="width:0;transition:width .2s"></span></div><div class="err" id="impErr"></div></form>`,
+    foot: '<button class="btn" data-close>Cancel</button><button class="btn primary" form="impF" id="impGo">Upload & import</button>' });
+  const f = $('#impF', d);
+  if (!dbs.length) f.db.value = '__new';
+  f.db.onchange = () => $('#newDbF', d).classList.toggle('hidden', f.db.value !== '__new');
+  f.onsubmit = (e) => { e.preventDefault(); const file = f.file.files[0]; const db = f.db.value === '__new' ? f.newdb.value.trim() : f.db.value;
+    if (!db) { $('#impErr', d).textContent = 'Enter a database name'; return; }
+    busy($('#impGo', d), async () => {
+      try {
+        $('#impBar', d).classList.remove('hidden');
+        const r = await uploadFile(`/api/databases/${encodeURIComponent(db)}/import?file=${encodeURIComponent(file.name)}`, file, (p) => { $('#impBar span', d).style.width = `${p}%`; });
+        jobDialog(`Importing into ${db}`, r.job, { onDone: () => current.page === 'databases' && go('databases') });
+      } catch (err) { $('#impErr', d).textContent = err.message; }
+    });
+  };
+}
+window.importDb = importDb;
+
+// ============ Storage cleanup ============
+PAGE_ROLE.storage = 'admin';
+PAGES.storage = {
+  title: 'Storage', sub: 'See what fills the phone and free space safely',
+  actions: () => `<button class="btn" id="stRescan">${icon('refresh')}<span class="hide-sm">Scan again</span></button>`,
+  bindActions() { $('#stRescan').onclick = (e) => busy(e.currentTarget, async () => { await api('/api/storage?fresh=1'); go('storage'); }); },
+  async render() {
+    const s = await api('/api/storage');
+    const d = s.disk || { used: 0, total: 1, free: 0 }; const p = pct(d.used, d.total);
+    const cats = s.categories; const maxC = Math.max(...cats.map((c) => c.size), 1);
+    const cleanable = cats.filter((c) => c.action).reduce((a, c) => a + c.size, 0);
+    return `<div class="grid g-main mt">
+      <div class="card rise"><div class="card-head"><h2>What's using space</h2><span class="hint small muted">${bytes(cleanable)} can be freed here</span></div><div class="card-body"><div class="list">
+        ${cats.map((c, i) => `<div class="li" style="align-items:flex-start;gap:14px"><div class="grow1" style="min-width:0"><div class="row between"><b style="font-weight:600">${esc(c.label)}</b><span class="num small" style="font-weight:600">${bytes(c.size)}</span></div><div class="meter" style="margin:6px 0"><span class="grow" style="--i:${i};width:${Math.max(1, pct(c.size, maxC))}%;background:${c.action ? 'var(--accent)' : 'var(--faint)'}"></span></div><div class="tiny muted">${esc(c.desc)}</div></div>
+          ${c.action ? `<button class="btn sm" data-clean="${c.id}" ${c.size ? '' : 'disabled'}>${esc(c.action)}</button>` : c.id === 'backups' ? '<a class="btn sm ghost" href="#backups">Open</a>' : '<span style="width:70px"></span>'}</div>`).join('')}
+      </div></div></div>
+      <div class="card rise" style="--i:1"><div class="card-head"><h2>Phone storage</h2></div><div class="card-body">
+        ${chart({ type: 'ring', size: 160, stroke: 14, total: d.total, segments: [{ value: d.used, color: p > 90 ? '--bad' : p > 80 ? '--warn' : '--accent' }], center: `<b>${p}%</b><span>${bytes(d.free)} free</span>` })}
+        <p class="small muted" style="text-align:center;margin:14px 0 0">${p > 90 ? 'Almost full — clean up soon or sites and databases may fail.' : p > 80 ? 'Getting full.' : 'Plenty of room.'}</p></div></div>
+    </div>
+    <div class="card mt rise" style="--i:2"><div class="card-head"><h2>Biggest files</h2><span class="hint small muted">over 5 MB · ${s.scanned.toLocaleString()} files scanned</span></div>
+      ${s.bigFiles.length ? `<div class="table-wrap" style="margin-top:6px"><table><thead><tr><th>File</th><th>Size</th><th class="hide-sm">Modified</th><th></th></tr></thead><tbody>
+      ${s.bigFiles.map((f) => `<tr><td class="mono small" style="word-break:break-all">~/${esc(f.rel)}</td><td class="num small" style="font-weight:600">${bytes(f.size)}</td><td class="hide-sm small muted">${ago(f.mtime)}</td><td><div class="actions"><a class="btn sm ghost" href="#files/${encodeURIComponent(f.rel.split('/').slice(0, -1).join('/'))}">${icon('folder')}<span class="hide-sm">Open folder</span></a><button class="btn sm icon ghost danger" title="Delete forever" data-bigdel="${esc(f.rel)}">${icon('trash')}</button></div></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="card-body muted small">No files over 5 MB.</div>'}</div>
+    <p class="small muted mt">Deleting here is permanent (it frees space right away). Use the File Manager if you'd rather move things to the recycle bin.</p>`;
+  },
+  bind() {
+    $$('[data-clean]').forEach((b) => { b.onclick = async () => {
+      if (b.dataset.clean === 'trash' && !(await confirmBox({ title: 'Empty the recycle bin?', text: 'Everything in it is deleted forever.', ok: 'Empty bin', danger: true }))) return;
+      busy(b, async () => { const r = await api('/api/storage/clean', { method: 'POST', body: { id: b.dataset.clean } }); toast(`Freed ${bytes(r.freed)}`); go('storage'); });
+    }; });
+    $$('[data-bigdel]').forEach((b) => { b.onclick = async () => { const name = b.dataset.bigdel.split('/').pop(); if (!(await confirmBox({ title: `Delete ${esc(name)} forever?`, text: `<code>~/${esc(b.dataset.bigdel)}</code> is removed right away to free space. This cannot be undone.`, ok: 'Delete forever', danger: true, typeToConfirm: name }))) return; await api('/api/files/delete', { method: 'POST', body: { paths: [b.dataset.bigdel], permanent: true } }).then(() => toast('Deleted')).catch((e) => toast(e.message, true)); await api('/api/storage?fresh=1'); go('storage'); }; });
+  },
+};
+
+// ============ Security: tabs for blocked IPs and SSH keys ============
+{
+  const overview = PAGES.security.render; const overviewBind = PAGES.security.bind;
+  const tabs = (tab) => (canDo('admin') ? `<div class="tabs mt" id="secTabs">${[['', 'Overview'], ['blocks', 'Blocked IPs'], ['keys', 'SSH keys']].map(([k, n]) => `<button data-st="${k}" class="${(tab || '') === k ? 'on' : ''}">${n}</button>`).join('')}</div>` : '');
+  PAGES.security.render = async (tab) => {
+    if (tab === 'blocks' && canDo('admin')) return tabs(tab) + await blocksHtml();
+    if (tab === 'keys' && canDo('admin')) return tabs(tab) + await keysHtml();
+    return tabs(tab) + await overview();
+  };
+  PAGES.security.bind = (tab) => {
+    $$('#secTabs button').forEach((b) => { b.onclick = () => go('security', b.dataset.st || undefined); });
+    if (tab === 'blocks') bindBlocks(); else if (tab === 'keys') bindKeys(); else overviewBind();
+  };
+}
+async function blocksHtml() {
+  const b = await api('/api/security/blocks'); const s = b.settings;
+  const active = b.blocked.filter((x) => x.active);
+  return `<div class="grid g-main">
+    <div class="card rise"><div class="card-head"><h2>${icon('shield')} Blocked addresses</h2><span class="hint small muted">${plural(active.length, 'active block')}</span></div>
+      ${b.blocked.length ? `<div class="table-wrap" style="margin-top:6px"><table><thead><tr><th>Address</th><th class="hide-sm">Why</th><th>Until</th><th></th></tr></thead><tbody>
+      ${b.blocked.map((x) => `<tr style="${x.active ? '' : 'opacity:.5'}"><td class="mono small">${esc(x.ip)}${x.source === 'manual' ? ' <span class="tag">manual</span>' : ''}</td><td class="hide-sm small muted">${esc(x.reason)}${x.strikes > 1 ? ` · strike ${x.strikes}` : ''}</td><td class="small">${!x.active ? 'expired' : x.until ? new Date(x.until).toLocaleString([], { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '<span class="badge bad plain">Forever</span>'}</td><td><div class="actions"><button class="btn sm" data-unblock="${esc(x.ip)}">Unblock</button></div></td></tr>`).join('')}
+      </tbody></table></div>` : `<div class="empty" style="padding:30px"><div class="ico">${icon('shield')}</div><h3>Nobody is blocked</h3><p class="small">Addresses that fail to sign in too often show up here.</p></div>`}
+      <div class="card-body" style="border-top:1px solid var(--border)"><form id="blkF" class="row wrap" style="gap:8px"><input name="ip" placeholder="Block an address, e.g. 203.0.113.7" style="flex:1;min-width:200px"><select name="min" style="width:auto"><option value="60">1 hour</option><option value="1440">1 day</option><option value="0">Forever</option></select><button class="btn danger">Block</button></form><div class="err" id="blkErr"></div></div></div>
+    <div class="stack">
+      <div class="card rise" style="--i:1"><div class="card-head"><h2>Auto-block</h2><label class="switch hint"><input type="checkbox" id="abOn" ${s.autoBlock ? 'checked' : ''}><span></span></label></div><div class="card-body">
+        <form id="abF"><div class="grid g-2" style="gap:10px"><label class="field" style="margin:0">After<select name="maxFails">${[3, 5, 8, 10].map((n) => `<option value="${n}" ${s.maxFails === n ? 'selected' : ''}>${n} failures</option>`).join('')}</select></label><label class="field" style="margin:0">Within<select name="windowMin">${[5, 10, 30, 60].map((n) => `<option value="${n}" ${s.windowMin === n ? 'selected' : ''}>${n} min</option>`).join('')}</select></label>
+        <label class="field" style="margin:0">Block for<select name="blockMin">${[[15, '15 min'], [60, '1 hour'], [360, '6 hours'], [1440, '1 day']].map(([n, l]) => `<option value="${n}" ${s.blockMin === n ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label class="field" style="margin:0">Forever after<select name="permanentAfter">${[2, 3, 5].map((n) => `<option value="${n}" ${s.permanentAfter === n ? 'selected' : ''}>${n} blocks</option>`).join('')}</select></label></div>
+        <label class="row small mt" style="gap:10px;cursor:pointer"><label class="switch"><input type="checkbox" name="sshBlock" ${s.sshBlock ? 'checked' : ''}><span></span></label>Also block them from SSH</label></form>
+        <p class="small muted" style="margin:12px 0 0">Watches failed panel and SSH logins. Locked yourself out? Run <code>panel unblock all</code> in Termux.</p></div></div>
+      <div class="card rise" style="--i:2"><div class="card-head"><h2>Never block</h2></div><div class="card-body">
+        <p class="small muted" style="margin-top:0">Your own devices. You're signing in from <code>${esc(b.myIp)}</code>.</p>
+        <form id="alF"><textarea name="allow" class="mono" style="height:84px;padding:10px;font-size:13px" placeholder="100.101.10.20">${esc(s.allow.join('\n'))}</textarea>
+        <div class="row mt"><button type="button" class="btn sm" id="addMe">${icon('plus')}Add my address</button><button class="btn sm primary" style="margin-left:auto">Save</button></div></form></div></div>
+    </div></div>`;
+}
+function bindBlocks() {
+  const save = (body, msg = 'Saved') => api('/api/security/settings', { method: 'PUT', body }).then(() => toast(msg)).catch((e) => toast(e.message, true));
+  $$('[data-unblock]').forEach((b) => { b.onclick = () => busy(b, async () => { await api(`/api/security/blocks/${encodeURIComponent(b.dataset.unblock)}`, { method: 'DELETE' }); toast(`${b.dataset.unblock} unblocked`); go('security', 'blocks'); }); });
+  const bf = $('#blkF'); bf.onsubmit = (e) => { e.preventDefault(); busy($('button', bf), async () => { try { await api('/api/security/blocks', { method: 'POST', body: { ip: bf.ip.value, minutes: +bf.min.value } }); toast('Blocked'); go('security', 'blocks'); } catch (err) { $('#blkErr').textContent = err.message; } }); };
+  $('#abOn').onchange = (e) => save({ autoBlock: e.target.checked }, e.target.checked ? 'Auto-block on' : 'Auto-block off');
+  const af = $('#abF'); af.onchange = () => save({ maxFails: +af.maxFails.value, windowMin: +af.windowMin.value, blockMin: +af.blockMin.value, permanentAfter: +af.permanentAfter.value, sshBlock: af.sshBlock.checked });
+  const al = $('#alF');
+  $('#addMe').onclick = async () => { const b = await api('/api/security/blocks'); if (!al.allow.value.split(/\s+/).includes(b.myIp)) al.allow.value = `${al.allow.value.trim()}\n${b.myIp}`.trim(); };
+  al.onsubmit = (e) => { e.preventDefault(); save({ allow: al.allow.value.split(/[\s,]+/).filter(Boolean) }, 'Allow list saved'); };
+}
+async function keysHtml() {
+  const k = await api('/api/ssh-keys');
+  return `<div class="grid g-main">
+    <div class="card rise"><div class="card-head"><h2>${icon('key')} Keys that can sign in over SSH</h2><span class="hint small muted">~/.ssh/authorized_keys</span></div>
+      ${k.keys.length ? `<div class="card-body"><div class="list">${k.keys.map((x) => `<div class="li"><span class="tile" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)">${icon('key')}</span><div class="grow1" style="min-width:0"><b style="font-weight:600">${esc(x.comment || '(no name)')}</b> <span class="tag">${esc(x.type.replace('ssh-', '').replace('ecdsa-sha2-', 'ecdsa ').replace('@openssh.com', ''))}${x.bits ? ` ${x.bits}` : ''}</span><div class="tiny muted mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.fp)}</div></div><button class="btn sm icon ghost danger" title="Remove" data-rmkey="${esc(x.fp)}" data-kname="${esc(x.comment)}">${icon('trash')}</button></div>`).join('')}</div></div>`
+        : `<div class="empty" style="padding:30px"><div class="ico">${icon('key')}</div><h3>No keys yet</h3><p class="small">Add your computer's public key to sign in without a password.</p></div>`}
+      <div class="card-body" style="border-top:1px solid var(--border)"><form id="keyF"><label class="field">Public key<textarea name="key" class="mono" style="height:90px;padding:10px;font-size:12.5px" placeholder="ssh-ed25519 AAAAC3Nz… you@laptop" required></textarea><span class="help">Paste the contents of <code>id_ed25519.pub</code> — never the file without <code>.pub</code>.</span></label>
+        <div class="row" style="gap:8px"><input name="label" placeholder="Name, e.g. My laptop" style="flex:1"><button class="btn primary">${icon('plus')}Add key</button></div><div class="err" id="keyErr"></div></form></div></div>
+    <div class="stack">
+      <div class="card rise" style="--i:1"><div class="card-head"><h2>SSH server</h2><span class="hint">${k.sshd ? '<span class="badge ok">Running</span>' : '<span class="badge">Stopped</span>'}</span></div><div class="card-body">
+        <div class="small muted" style="margin-bottom:6px">Connect from your PC:</div>
+        <div class="secret"><span>ssh -p ${k.port} ${esc(k.user)}@${esc(k.host)}</span><button class="btn sm icon ghost" data-copy="ssh -p ${k.port} ${esc(k.user)}@${esc(k.host)}">${icon('copy')}</button></div>
+        <div class="row mt">${k.sshd ? `<button class="btn sm danger" id="sshStop">${icon('stop')}Stop SSH</button>` : `<button class="btn sm primary" id="sshStart">${icon('play')}Start SSH</button>`}</div></div></div>
+      <div class="card rise" style="--i:2"><div class="card-head"><h2>Make a key on your PC</h2></div><div class="card-body">
+        <ol class="steps"><li>Open a terminal (PowerShell / Terminal) on your PC.</li><li>Run <code>ssh-keygen -t ed25519</code> and press Enter for the defaults.</li><li>Show the public key: <code>cat ~/.ssh/id_ed25519.pub</code> (Windows: <code>type $HOME\\.ssh\\id_ed25519.pub</code>).</li><li>Paste it on the left and press <b>Add key</b>.</li></ol></div></div>
+    </div></div>`;
+}
+function bindKeys() {
+  $$('[data-copy]').forEach((b) => { b.onclick = () => copy(b.dataset.copy, b); });
+  const f = $('#keyF'); f.onsubmit = (e) => { e.preventDefault(); busy($('button', f), async () => { try { await api('/api/ssh-keys', { method: 'POST', body: { key: f.key.value, label: f.label.value } }); toast('Key added'); go('security', 'keys'); } catch (err) { $('#keyErr').textContent = err.message; } }); };
+  $$('[data-rmkey]').forEach((b) => { b.onclick = async () => { if (!(await confirmBox({ title: `Remove "${esc(b.dataset.kname || 'this key')}"?`, text: 'That computer can no longer sign in over SSH with this key. If it is the key you use right now, make sure you have another way in (password or another key).', ok: 'Remove key', danger: true }))) return; const r = await api(`/api/ssh-keys?fp=${encodeURIComponent(b.dataset.rmkey)}`, { method: 'DELETE' }).catch((e) => toast(e.message, true)); if (r) { toast(r.left ? 'Key removed' : 'Key removed — no keys left'); go('security', 'keys'); } }; });
+  const st = $('#sshStart'), sp = $('#sshStop');
+  if (st) st.onclick = () => busy(st, async () => { await api('/api/ssh/start', { method: 'POST' }); toast('SSH started'); go('security', 'keys'); });
+  if (sp) sp.onclick = async () => { if (!(await confirmBox({ title: 'Stop SSH?', text: 'Nobody can connect over SSH until you start it again (here or with <code>sshd</code> in Termux). The panel keeps working.', ok: 'Stop SSH', danger: true }))) return; await api('/api/ssh/stop', { method: 'POST' }); toast('SSH stopped'); go('security', 'keys'); };
+}
+
+// ============ Hermes Agent (Apps) ============
+{
+  const base = PAGES.apps.render; const baseBind = PAGES.apps.bind;
+  PAGES.apps.render = async () => {
+    const html = await base();
+    if (!canDo('admin')) return html;
+    const h = await api('/api/hermes').catch(() => null); if (!h) return html;
+    const st = !h.installed ? '<span class="badge warn">Not installed</span>' : !h.provider ? '<span class="badge warn">Needs an API key</span>' : '<span class="badge ok">Ready</span>';
+    const card = `<div class="card-head" style="padding:26px 0 4px"><h2 style="font-size:16px">${icon('sparkle')} AI agent</h2><span class="hint small muted">experimental on Android</span></div>
+      <div class="card hover app rise" style="max-width:640px"><div class="row"><span class="logo" style="background:linear-gradient(135deg,#7c3aed,#db2777)">H</span><div style="flex:1;min-width:0"><h3>Hermes Agent <span class="tag" style="margin-left:4px">by Nous Research</span></h3><div class="small muted">A self-improving AI agent that runs on this phone. Chat with it in the terminal or from Telegram — it can run commands, edit files and remember what it learns.</div></div></div>
+        <div class="row small muted wrap">${st}${h.version ? `<span class="mono">${esc(h.version)}</span>` : ''}${h.installed && h.telegram.hasToken ? `<span>Telegram bot: ${esc(h.gateway)}</span>` : ''}</div>
+        <div class="row"><button class="btn ${h.installed ? '' : 'primary'} sm" id="hermesOpen">${h.installed ? `${icon('gear')}Set up & manage` : `${icon('download')}Install`}</button></div></div>`;
+    return html + card;
+  };
+  PAGES.apps.bind = () => { baseBind(); const b = $('#hermesOpen'); if (b) b.onclick = hermesDrawer; };
+}
+async function hermesDrawer() {
+  const h = await api('/api/hermes');
+  const d = drawer({ title: `${icon('sparkle')} Hermes Agent`, sub: 'Open-source AI agent by Nous Research · <a href="https://hermes-agent.nousresearch.com/docs/getting-started/termux" target="_blank" rel="noopener">docs</a>', body: '<div id="hBody"></div>' });
+  const body = $('#hBody', d);
+  const paint = (h) => {
+    if (!h.installed) {
+      body.innerHTML = `<div class="callout mb">${icon('alert')}<div><b>Experimental:</b> Nous Research marks the Termux build as experimental — the install may fail on some phones. It's installed from their official signed package repository, and the panel checks the signing key's fingerprint before trusting it.</div></div>
+        <div class="card"><div class="card-body"><div class="list">
+          <div class="li"><span class="grow1 muted">Phone type</span><span class="mono">${esc(h.arch)}</span>${h.arch === 'aarch64' || h.arch === 'arm64' ? '<span class="badge ok plain">supported</span>' : '<span class="badge bad plain">not supported</span>'}</div>
+          <div class="li"><span class="grow1 muted">Download</span><span>Hermes package (bundles its own Python)</span></div>
+          <div class="li"><span class="grow1 muted">You'll also need</span><span>An API key from an AI provider (OpenRouter, OpenAI, Anthropic…)</span></div>
+        </div><button class="btn primary mt" id="hInstall">${icon('download')}Install Hermes Agent</button></div></div>`;
+      hydrate(body);
+      $('#hInstall', body).onclick = async () => { const r = await api('/api/hermes/install', { method: 'POST' }); jobDialog('Installing Hermes Agent', r.job, { onDone: (j) => { if (j.status === 'done') { toast('Hermes installed — add your API key'); hermesDrawer(); } } }); };
+      return;
+    }
+    const prov = { openrouter: 'OpenRouter', openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Google Gemini', deepseek: 'DeepSeek', xai: 'xAI' };
+    body.innerHTML = `
+      <div class="card rise"><div class="card-head"><h2>1 · AI model</h2><span class="hint">${h.provider ? `<span class="badge ok">${esc(prov[h.provider])} ${esc(h.keyHint)}</span>` : '<span class="badge warn">No key yet</span>'}</span></div><div class="card-body">
+        <form id="hKey"><div class="grid g-2" style="gap:12px"><label class="field" style="margin:0">Provider<select name="provider">${h.providers.map((p) => `<option value="${p}" ${p === (h.provider || 'openrouter') ? 'selected' : ''}>${prov[p]}</option>`).join('')}</select></label>
+        <label class="field" style="margin:0">API key<input name="apiKey" type="password" autocomplete="off" placeholder="${h.provider ? 'saved — paste to replace' : 'sk-…'}"></label></div>
+        <p class="small muted">Stored in <code>~/.hermes/.env</code> on the phone (only you can read it). Usage is billed by your provider. OpenRouter gives access to many models with one key. Pick a model any time with <code>hermes model</code> in the terminal.</p>
+        <div class="row"><button class="btn primary">Save key</button><button type="button" class="btn" id="hTest" ${h.provider ? '' : 'disabled'}>${icon('zap')}Test</button></div><div class="err" id="hKeyErr"></div><pre class="logs hidden mt" id="hTestOut" style="max-height:140px"></pre></form></div></div>
+      <div class="card mt rise" style="--i:1"><div class="card-head"><h2>2 · Chat in the terminal</h2></div><div class="card-body">
+        <p class="small muted" style="margin-top:0">Open the panel's Terminal and type <code>hermes</code> (or <code>hermes --tui</code>). First time? Run <code>hermes setup</code> to pick a model and tools.</p>
+        <a class="btn" href="#terminal" data-close>${icon('terminal')}Open Terminal</a></div></div>
+      <div class="card mt rise" style="--i:2"><div class="card-head"><h2>3 · Telegram bot <span class="muted small" style="font-weight:450">(optional)</span></h2><span class="hint">${h.telegram.hasToken ? statusBadge(h.gateway) : ''}</span></div><div class="card-body">
+        <details ${h.telegram.hasToken ? '' : 'open'}><summary class="small" style="cursor:pointer;font-weight:550">How to set it up</summary><ol class="steps mt"><li>In Telegram, message <b>@BotFather</b> → <code>/newbot</code> → copy the <b>token</b>.</li><li>Message <b>@userinfobot</b> → copy your numeric <b>Id</b>.</li><li>Paste both below, save, then press <b>Start bot</b>. Only the IDs you list can talk to it.</li></ol></details>
+        <form id="hTg" class="mt"><div class="grid g-2" style="gap:12px"><label class="field" style="margin:0">Bot token<input name="tok" type="password" autocomplete="off" placeholder="${h.telegram.hasToken ? 'saved — paste to replace' : '123456:ABC…'}"></label><label class="field" style="margin:0">Allowed Telegram user IDs<input name="users" value="${esc(h.telegram.allowed)}" placeholder="123456789"></label></div>
+        <div class="callout info mt">${icon('shield')}<div>The bot can run commands on this phone, so only the user IDs above may use it. "Allow everyone" is always off.</div></div>
+        <div class="row mt"><button class="btn primary">Save</button>${h.telegram.hasToken ? (h.gateway === 'online' ? `<button type="button" class="btn" id="hGwStop">${icon('stop')}Stop bot</button>` : `<button type="button" class="btn" id="hGwStart">${icon('play')}Start bot</button>`) : ''}${h.telegram.hasToken ? '<button type="button" class="btn ghost danger" id="hTgRm">Remove</button>' : ''}</div><div class="err" id="hTgErr"></div></form>
+        <p class="small muted">The bot runs as the <b>hermes-gateway</b> service (see Services → logs). Android may pause it when the screen is off — keep Termux on "Unrestricted" battery.</p></div></div>
+      <div class="row mt" style="justify-content:flex-end"><button class="btn sm ghost danger" id="hUninstall">Uninstall Hermes</button></div>`;
+    hydrate(body);
+    const kf = $('#hKey', body);
+    kf.onsubmit = (e) => { e.preventDefault(); busy($('button.primary', kf), async () => { try { paint(await api('/api/hermes/config', { method: 'PUT', body: { provider: kf.provider.value, apiKey: kf.apiKey.value } })); toast('API key saved'); } catch (err) { $('#hKeyErr', body).textContent = err.message; } }); };
+    $('#hTest', body).onclick = (e) => busy(e.currentTarget, async () => { const out = $('#hTestOut', body); out.classList.remove('hidden'); out.textContent = 'Asking Hermes… (can take up to a minute)'; try { const r = await api('/api/hermes/test', { method: 'POST' }); out.textContent = r.reply; toast('Hermes answered ✓'); } catch (err) { out.textContent = err.message; } });
+    const tf = $('#hTg', body);
+    tf.onsubmit = (e) => { e.preventDefault(); busy($('button.primary', tf), async () => { try { paint(await api('/api/hermes/config', { method: 'PUT', body: { telegramToken: tf.tok.value, telegramUsers: tf.users.value } })); toast('Telegram settings saved'); } catch (err) { $('#hTgErr', body).textContent = err.message; } }); };
+    const gs = $('#hGwStart', body), gx = $('#hGwStop', body), rm = $('#hTgRm', body);
+    if (gs) gs.onclick = () => busy(gs, async () => { try { await api('/api/hermes/gateway/start', { method: 'POST' }); toast('Telegram bot starting'); paint(await api('/api/hermes')); } catch (err) { $('#hTgErr', body).textContent = err.message; } });
+    if (gx) gx.onclick = () => busy(gx, async () => { await api('/api/hermes/gateway/stop', { method: 'POST' }); toast('Bot stopped'); paint(await api('/api/hermes')); });
+    if (rm) rm.onclick = async () => { if (!(await confirmBox({ title: 'Remove the Telegram bot?', text: 'The bot token and allowed IDs are deleted from the phone.', ok: 'Remove', danger: true }))) return; await api('/api/hermes/gateway/stop', { method: 'POST' }).catch(() => {}); paint(await api('/api/hermes/config', { method: 'PUT', body: { removeTelegram: true } })); };
+    $('#hUninstall', body).onclick = async () => { if (!(await confirmBox({ title: 'Uninstall Hermes Agent?', text: 'The package is removed. Your settings and memory in <code>~/.hermes</code> stay, so reinstalling picks up where you left off.', ok: 'Uninstall', danger: true }))) return; await api('/api/hermes/uninstall', { method: 'POST' }).then(() => { toast('Hermes uninstalled'); closeOverlay(); go('apps'); }).catch((e) => toast(e.message, true)); };
+  };
+  paint(h);
+}
+window.hermesDrawer = hermesDrawer;
+
+// ============ Welcome tour ============
+const TOUR = [
+  { sel: null, title: 'Welcome to Aru Phone Panel 👋', text: 'Your phone is now a web server. This quick tour shows where everything lives — it takes under a minute.' },
+  { sel: '[data-page="overview"]', title: 'Overview', text: 'RAM, storage, traffic and service health at a glance. The top bar shows battery and alerts.' },
+  { sel: '[data-page="ai"]', title: 'AI Chat', text: 'Ask Hermes, an AI agent running on this phone, to check things, fix errors or build pages for you.' },
+  { sel: '[data-page="sites"]', title: 'Websites', text: 'Create static, React, PHP or Node.js sites — or deploy one straight from GitHub.' },
+  { sel: '[data-page="domains"]', title: 'Domains', text: 'Share a site with a free HTTPS link, or connect your own domain through Cloudflare.' },
+  { sel: '[data-page="files"]', title: 'Files', text: 'Upload, edit and zip files. Deleted files wait in the recycle bin for 30 days.' },
+  { sel: '[data-page="apps"]', title: 'Apps', text: 'One-click WordPress, Adminer, starters — and the Hermes AI agent.' },
+  { sel: '[data-page="backups"]', title: 'Backups', text: 'Back up sites and databases on a schedule, and restore them with one click.' },
+  { sel: '[data-page="security"]', title: 'Security', text: 'Login history, blocked addresses and SSH keys. Turn on two-step login in Settings.' },
+  { sel: '#searchBtn', title: 'Command menu', text: 'Press Ctrl K anywhere to jump to any page or action.' },
+  { sel: '#meBtn', title: "You're all set!", text: 'Change your password, theme and alerts from here. You can replay this tour from the profile menu.' },
+];
+function startTour(step = 0) {
+  $$('.tour-spot, .tour-card').forEach((x) => x.remove());
+  if (step >= TOUR.length) { saveProfile({ tourDone: true }); return; }
+  const t = TOUR[step];
+  if (window.innerWidth <= 900 && t.sel && t.sel.startsWith('[data-page')) $('#sidebar').classList.add('open');
+  const el = t.sel ? $(t.sel) : null; const visible = el && el.offsetParent !== null;
+  const spot = document.createElement('div'); spot.className = 'tour-spot';
+  const card = document.createElement('div'); card.className = 'tour-card';
+  card.innerHTML = `<div class="tiny muted" style="margin-bottom:4px">${step + 1} / ${TOUR.length}</div><h3>${t.title}</h3><p>${t.text}</p><div class="row between mt"><button class="btn sm ghost" data-tour="skip">${step === TOUR.length - 1 ? '' : 'Skip tour'}</button><div class="row">${step ? '<button class="btn sm" data-tour="back">Back</button>' : ''}<button class="btn sm primary" data-tour="next">${step === TOUR.length - 1 ? 'Finish' : step ? 'Next' : "Let's go"}</button></div></div>`;
+  document.body.append(spot, card);
+  if (visible) {
+    const r = el.getBoundingClientRect(); const pad = 6;
+    Object.assign(spot.style, { top: `${r.top - pad}px`, left: `${r.left - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+    const below = r.bottom + 14 + 190 < window.innerHeight;
+    let left = r.left; if (r.right > window.innerWidth / 2 && !(r.left < 300)) left = r.right - 320;
+    if (window.innerWidth > 900 && r.left < 260 && r.width < 260) { card.style.left = `${r.right + 16}px`; card.style.top = `${Math.min(r.top - 10, window.innerHeight - 220)}px`; }
+    else { card.style.left = `${Math.max(12, Math.min(left, window.innerWidth - 332))}px`; card.style.top = below ? `${r.bottom + 14}px` : `${Math.max(12, r.top - 200)}px`; }
+  } else { spot.classList.add('full'); card.classList.add('center'); }
+  card.onclick = (e) => { const b = e.target.closest('[data-tour]'); if (!b) return; const a = b.dataset.tour;
+    if (a === 'skip') { $$('.tour-spot, .tour-card').forEach((x) => x.remove()); $('#sidebar').classList.remove('open'); saveProfile({ tourDone: true }); toast('Tour skipped — replay it from your profile menu'); return; }
+    if (a === 'back') startTour(step - 1); else { if (step === TOUR.length - 1) $('#sidebar').classList.remove('open'); startTour(step + 1); } };
+}
+window.startTour = startTour;
+
+// ============ AI Chat (Hermes) ============
+// tiny, safe markdown: escape first, then add formatting
+function mdToHtml(src) {
+  const blocks = []; let s = String(src || '');
+  s = s.replace(/```([\w+-]*)\n?([\s\S]*?)(```|$)/g, (m, lang, code) => { blocks.push({ lang, code: code.replace(/\n$/, '') }); return `\u0000${blocks.length - 1}\u0000`; });
+  const inline = (t) => esc(t)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out = []; const lines = s.split('\n'); let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    const cb = /^\u0000(\d+)\u0000$/.exec(l.trim());
+    if (cb) { const b = blocks[+cb[1]]; out.push(`<div class="codeblk">${b.lang ? `<span class="lang">${esc(b.lang)}</span>` : ''}<button type="button" data-copycode>Copy</button><pre class="${b.lang ? 'has-lang' : ''}">${esc(b.code)}</pre></div>`); i++; continue; }
+    if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+      const row = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const head = row(l); i += 2; const rows = [];
+      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(row(lines[i++]));
+      out.push(`<table><thead><tr>${head.map((h) => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`); continue;
+    }
+    const h = /^(#{1,4})\s+(.*)/.exec(l); if (h) { out.push(`<h${h[1].length + 1}>${inline(h[2])}</h${h[1].length + 1}>`); i++; continue; }
+    if (/^\s*[-*]\s+/.test(l)) { const items = []; while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, '')); out.push(`<ul>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`); continue; }
+    if (/^\s*\d+[.)]\s+/.test(l)) { const items = []; while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, '')); out.push(`<ol>${items.map((x) => `<li>${inline(x)}</li>`).join('')}</ol>`); continue; }
+    if (/^>\s?/.test(l)) { const q = []; while (i < lines.length && /^>\s?/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/, '')); out.push(`<blockquote>${inline(q.join(' '))}</blockquote>`); continue; }
+    if (!l.trim()) { i++; continue; }
+    const para = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\s*[-*]\s|\s*\d+[.)]\s|>|\u0000|\s*\|)/.test(lines[i])) para.push(lines[i++]);
+    if (!para.length) para.push(lines[i++]);
+    out.push(`<p>${para.map(inline).join('<br>')}</p>`);
+  }
+  return out.join('');
+}
+const toolLabel = (t) => { const inp = t.input; const cmd = inp && (inp.command || inp.cmd || inp.path || inp.query || inp.url); return cmd ? String(cmd) : inp ? JSON.stringify(inp).slice(0, 120) : ''; };
+function toolHtml(t, running) {
+  return `<details class="tool"><summary>${running && t.output === null ? '<span class="spin"></span>' : icon('terminal')}<b style="font-weight:600">${esc(t.name)}</b><code>${esc(toolLabel(t))}</code></summary>${t.output !== null && t.output !== undefined ? `<pre>${esc(t.output || '(no output)')}</pre>` : ''}</details>`;
+}
+function msgHtml(m, live) {
+  if (m.role === 'user') return `<div class="msg user"><span class="who">${esc(initials(ME.profile.displayName))}</span><div class="body">${esc(m.text)}</div></div>`;
+  const running = live || m.status === 'running';
+  const meta = [m.ms ? `${(m.ms / 1000).toFixed(1)}s` : '', m.tokens && (m.tokens.output || m.tokens.output_tokens) ? `${m.tokens.output || m.tokens.output_tokens} tokens` : ''].filter(Boolean).join(' · ');
+  return `<div class="msg bot"><span class="who">H</span><div class="body"><div class="tools">${(m.tools || []).map((t) => toolHtml(t, running)).join('')}</div>
+    <div class="md ${running ? 'caret' : ''}">${m.text ? mdToHtml(m.text) : running ? '<span class="thinking"><i></i><i></i><i></i></span>' : ''}</div>
+    ${m.error ? `<div class="callout mt" style="background:var(--bad-soft)">${icon('alert')}<div>${esc(m.error)}</div></div>` : ''}
+    ${!running && m.text ? `<div class="msg-meta">${meta ? `<span>${esc(meta)}</span>` : ''}<button type="button" data-copymsg>${icon('copy')}</button></div>` : ''}</div></div>`;
+}
+let aiChat = null; let aiYolo = false;
+PAGE_ROLE.ai = 'admin';
+PAGES.ai = {
+  title: 'AI Chat', sub: 'Talk to Hermes — it can run commands on this phone',
+  async render(arg) {
+    const [st, chats] = await Promise.all([api('/api/ai/status'), api('/api/ai/chats')]);
+    if (!st.ready) return `<div class="card empty rise mt"><div class="ico" style="background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;border:0">${icon('sparkle')}</div><h3>${st.installed ? 'Add an API key to start chatting' : 'Install Hermes Agent to start chatting'}</h3><p>The chat uses Hermes Agent by Nous Research, running on this phone. ${st.installed ? 'It needs a key from an AI provider such as OpenRouter.' : 'It installs in one click from Apps.'}</p><button class="btn primary" onclick="go('apps');setTimeout(hermesDrawer,500)">${icon(st.installed ? 'key' : 'download')}${st.installed ? 'Add API key' : 'Install Hermes'}</button></div>`;
+    if (arg && chats.find((c) => c.id === arg)) aiChat = await api(`/api/ai/chats/${arg}`); else if (arg === 'new') aiChat = null; else if (aiChat && !chats.find((c) => c.id === aiChat.id)) aiChat = null;
+    return `<div class="ai">
+      <div class="card ai-list" id="aiList"><button class="btn primary block" id="aiNew">${icon('plus')}New chat</button><div class="items">${chats.map((c) => `<div class="ai-item ${aiChat && aiChat.id === c.id ? 'on' : ''}" data-chat="${c.id}">${c.running ? '<span class="run"></span>' : icon('sparkle')}<span>${esc(c.title)}</span><button class="btn sm icon ghost x" title="Delete" data-delchat="${c.id}">${icon('trash')}</button></div>`).join('') || '<div class="muted small" style="padding:10px">No chats yet</div>'}</div></div>
+      <div class="card ai-main">
+        <div class="ai-head"><button class="btn sm icon ghost hide-lg" id="aiShowList" title="Chats">${icon('menu')}</button><b style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${aiChat ? esc(aiChat.title) : 'New chat'}</b>${aiChat && aiChat.model ? `<span class="tag hide-sm">${esc(aiChat.model)}</span>` : ''}
+          <label class="row small muted" style="gap:8px;cursor:pointer" title="Let Hermes run commands without asking first"><label class="switch" style="transform:scale(.85)"><input type="checkbox" id="aiYolo" ${aiYolo ? 'checked' : ''}><span></span></label><span class="hide-sm">Auto-approve</span></label></div>
+        <div class="ai-msgs" id="aiMsgs">${aiChat && aiChat.messages.length ? aiChat.messages.map((m) => msgHtml(m)).join('') : `<div class="ai-empty"><div class="orb">H</div><h2>Hi${ME.profile.displayName ? `, ${esc(ME.profile.displayName.split(' ')[0])}` : ''}! What should we do?</h2><p class="muted">Hermes runs on this phone. It can check your server, write code, fix configs and explain errors.</p>
+          <div class="ai-sugg">${[['Health check', 'Check RAM, storage and which services are running. Anything I should worry about?'], ['Free up space', 'What is using the most storage on this phone and what can I safely delete?'], ['Explain an error', 'Look at the last nginx error log and explain what went wrong in simple words.'], ['Build something', 'Create a simple portfolio page for me in ~/sites/portfolio/public with my name and 3 project cards.']].map(([t, p]) => `<button type="button" data-sugg="${esc(p)}"><b>${t}</b>${esc(p)}</button>`).join('')}</div></div>`}</div>
+        <div class="ai-input"><form class="ai-box" id="aiForm"><textarea id="aiIn" rows="1" placeholder="Message Hermes…  (Enter to send, Shift+Enter for a new line)"></textarea><button class="btn primary icon" id="aiSend" title="Send">${icon('arrow')}</button><button type="button" class="btn icon hidden" id="aiStop" title="Stop">${icon('stop')}</button></form>
+          <div class="ai-hint"><span>Hermes can make mistakes and runs real commands — check before you trust it.</span><span>Billed by your AI provider</span></div></div>
+      </div></div>`;
+  },
+  bind() {
+    const msgs = $('#aiMsgs'); if (!msgs) return;
+    const toBottom = () => { msgs.scrollTop = msgs.scrollHeight; };
+    toBottom();
+    const bindCopy = (root) => { $$('[data-copycode]', root).forEach((b) => { b.onclick = () => copy(b.nextElementSibling.textContent, b); }); };
+    bindCopy(msgs);
+    $$('[data-copymsg]', msgs).forEach((b, i) => { const ms = aiChat.messages.filter((m) => m.role !== 'user'); b.onclick = () => copy(ms[i].text, b); });
+    $('#aiNew').onclick = () => { aiChat = null; go('ai', 'new'); };
+    $$('[data-chat]').forEach((el) => { el.onclick = (e) => { if (e.target.closest('[data-delchat]')) return; go('ai', el.dataset.chat); }; });
+    $$('[data-delchat]').forEach((b) => { b.onclick = async (e) => { e.stopPropagation(); if (!(await confirmBox({ title: 'Delete this chat?', text: 'The conversation and its Hermes session are deleted.', ok: 'Delete', danger: true }))) return; await api(`/api/ai/chats/${b.dataset.delchat}`, { method: 'DELETE' }); if (aiChat && aiChat.id === b.dataset.delchat) aiChat = null; go('ai'); }; });
+    const sl = $('#aiShowList'); if (sl) sl.onclick = () => $('#aiList').classList.toggle('show');
+    $('#aiYolo').onchange = async (e) => { if (e.target.checked && !(await confirmBox({ title: 'Auto-approve commands?', text: 'Hermes will run commands on this phone <b>without asking you first</b> — including ones that change or delete files. Only turn this on if you trust what you ask it to do.', ok: 'Turn on', danger: true }))) { e.target.checked = false; return; } aiYolo = e.target.checked; };
+    const ta = $('#aiIn'); const form = $('#aiForm');
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(200, ta.scrollHeight)}px`; };
+    ta.oninput = grow; ta.focus();
+    ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
+    $$('[data-sugg]').forEach((b) => { b.onclick = () => { ta.value = b.dataset.sugg; grow(); form.requestSubmit(); }; });
+    // a reply still running (e.g. you came back to the page): poll until it finishes
+    if (aiChat && aiChat.running) { const id = aiChat.id; const t = setInterval(async () => { if (current.page !== 'ai' || !aiChat || aiChat.id !== id) return clearInterval(t); const c = await api(`/api/ai/chats/${id}`).catch(() => null); if (c && !c.running) { clearInterval(t); go('ai', id); } }, 2000); }
+    $('#aiStop').onclick = () => { if (aiChat) api(`/api/ai/chats/${aiChat.id}/stop`, { method: 'POST' }); };
+    form.onsubmit = async (e) => {
+      e.preventDefault(); const text = ta.value.trim(); if (!text) return;
+      ta.value = ''; grow();
+      if (!aiChat || !aiChat.messages.length) msgs.innerHTML = '';
+      msgs.insertAdjacentHTML('beforeend', msgHtml({ role: 'user', text }));
+      const live = { role: 'assistant', text: '', tools: [], status: 'running' };
+      msgs.insertAdjacentHTML('beforeend', '<div id="aiLive"></div>');
+      const liveEl = $('#aiLive'); const paint = () => { liveEl.innerHTML = msgHtml(live, true); hydrate(liveEl); };
+      paint(); toBottom();
+      $('#aiSend').classList.add('hidden'); $('#aiStop').classList.remove('hidden');
+      let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; const near = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120; paint(); if (near) toBottom(); }); };
+      try {
+        const res = await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'phone-panel' }, body: JSON.stringify({ chatId: aiChat ? aiChat.id : null, message: text, yolo: aiYolo }), credentials: 'same-origin' });
+        if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || `Request failed (${res.status})`); }
+        const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = '';
+        for (;;) {
+          const { value, done } = await reader.read(); if (done) break;
+          buf += dec.decode(value, { stream: true }); const lines = buf.split('\n'); buf = lines.pop();
+          for (const l of lines) {
+            if (!l.trim()) continue; let ev; try { ev = JSON.parse(l); } catch { continue; }
+            if (ev.type === 'chat') { if (!aiChat) { aiChat = { ...ev.chat, messages: [] }; history.replaceState(null, '', `#ai/${ev.chat.id}`); current.arg = ev.chat.id; } }
+            else if (ev.type === 'text') { live.text += String(ev.text ?? ev.delta ?? ev.content ?? ''); schedule(); }
+            else if (ev.type === 'tool_use') { live.tools.push({ name: String(ev.name || ev.tool || 'tool'), input: ev.input ?? ev.args ?? ev.arguments ?? null, output: null }); schedule(); }
+            else if (ev.type === 'tool_result') { const t = [...live.tools].reverse().find((x) => x.output === null) || live.tools[live.tools.length - 1]; const o = ev.output ?? ev.content ?? ev.result ?? ''; if (t) t.output = typeof o === 'string' ? o : JSON.stringify(o); schedule(); }
+            else if (ev.type === 'result') { if (!live.text && ev.text) live.text = String(ev.text); live.ms = ev.duration_ms; live.tokens = ev.tokens; if (ev.error) live.error = String(ev.error); }
+            else if (ev.type === 'done') { live.status = ev.status; if (ev.error && !live.error) live.error = ev.error; }
+          }
+        }
+      } catch (err) { live.error = err.message; live.status = 'error'; }
+      live.status = live.status === 'running' ? 'done' : live.status;
+      liveEl.outerHTML = msgHtml(live); hydrate(msgs); bindCopy(msgs); toBottom();
+      $('#aiSend').classList.remove('hidden'); $('#aiStop').classList.add('hidden');
+      if (aiChat) { const fresh = await api(`/api/ai/chats/${aiChat.id}`).catch(() => null); if (fresh) aiChat = fresh; const hb = $('.ai-head b'); if (hb) hb.textContent = aiChat.title; const list = await api('/api/ai/chats').catch(() => []); $('#aiList .items').innerHTML = list.map((c) => `<div class="ai-item ${c.id === aiChat.id ? 'on' : ''}" data-chat="${c.id}">${icon('sparkle')}<span>${esc(c.title)}</span><button class="btn sm icon ghost x" title="Delete" data-delchat="${c.id}">${icon('trash')}</button></div>`).join(''); $$('[data-chat]').forEach((el) => { el.onclick = (ev2) => { if (ev2.target.closest('[data-delchat]')) return; go('ai', el.dataset.chat); }; }); }
+      ta.focus();
+    };
+  },
+};
+
 // ============ command palette ============
 function openPalette() {
   const cmds = [
-    ...['overview', 'sites', 'domains', 'databases', 'files', 'analytics', 'apps', 'monitoring', 'services', 'cron', 'backups', 'logs', 'terminal', 'security', 'settings'].filter((p) => !PAGE_ROLE[p] || canDo(PAGE_ROLE[p])).map((p) => ({ g: 'Go to', icon: { overview: 'home', sites: 'globe', domains: 'link', databases: 'db', files: 'folder', analytics: 'chart', apps: 'box', monitoring: 'pulse', services: 'server', cron: 'clock', backups: 'archive', logs: 'log', terminal: 'terminal', security: 'shield', settings: 'gear' }[p], label: PAGES[p].title, run: () => go(p) })),
+    ...['overview', 'sites', 'domains', 'databases', 'files', 'analytics', 'apps', 'monitoring', 'services', 'cron', 'backups', 'storage', 'logs', 'terminal', 'security', 'settings'].filter((p) => !PAGE_ROLE[p] || canDo(PAGE_ROLE[p])).map((p) => ({ g: 'Go to', icon: { overview: 'home', sites: 'globe', domains: 'link', databases: 'db', files: 'folder', analytics: 'chart', apps: 'box', monitoring: 'pulse', services: 'server', cron: 'clock', backups: 'archive', storage: 'disk', logs: 'log', terminal: 'terminal', security: 'shield', settings: 'gear' }[p], label: PAGES[p].title, run: () => go(p) })),
     ...(canDo('admin') ? [{ g: 'Actions', icon: 'users', label: 'Add a user', run: () => go('settings', 'users') }, { g: 'Actions', icon: 'download', label: 'Check for updates', run: () => go('settings', 'updates') }] : []),
+    { g: 'Actions', icon: 'sparkle', label: 'Ask Hermes (AI chat)', run: () => go('ai', 'new') },
+    { g: 'Actions', icon: 'trash', label: 'Open the recycle bin', run: openTrash },
+    { g: 'Actions', icon: 'sparkle', label: 'Take the welcome tour', run: () => { go('overview'); setTimeout(() => startTour(0), 400); } },
+    ...(canDo('admin') ? [{ g: 'Actions', icon: 'key', label: 'Manage SSH keys', run: () => go('security', 'keys') }, { g: 'Actions', icon: 'shield', label: 'Blocked IP addresses', run: () => go('security', 'blocks') }, { g: 'Actions', icon: 'sparkle', label: 'Hermes AI agent', run: () => { go('apps'); setTimeout(hermesDrawer, 500); } }] : []),
+    { g: 'Actions', icon: 'upload', label: 'Import a database (.sql)', run: () => importDb('') },
     { g: 'Actions', icon: 'git', label: 'Deploy a site from GitHub', run: () => { newSite(); setTimeout(() => { const c = $('#siteForm [name=fromGit]'); if (c) { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); } }, 50); } },
     { g: 'Actions', icon: 'wp', label: 'Install WordPress', run: () => go('apps') },
     { g: 'Actions', icon: 'clock', label: 'New cron job', run: () => cronDialog() },
@@ -1629,6 +2039,7 @@ async function start() {
     if (!ME.profile || !ME.version) throw new Error('The panel server is outdated. Run "panel restart" in Termux, then reload this page.');
     applyAppearance(ME.profile); paintMe(); setUnread(ME.unread || 0); applyRoleNav(); refreshBattery();
     if (ME.mustChange) setTimeout(() => { toast('Please set your own password (Settings → Account)'); go('settings', 'account'); }, 300);
+    else if (!ME.profile.tourDone && !SHOT) setTimeout(() => startTour(0), 900);
     $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
     hydrate();
     const [pg, arg] = location.hash.slice(1).split('/');

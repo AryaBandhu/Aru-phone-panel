@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.1
+
+**New**
+- **AI Chat** page — chat with Hermes Agent running on the phone, with live streaming replies, tool steps, markdown/code blocks and saved chats
+- **One-click Hermes Agent** install (signed Termux package) from Apps
+- **Recycle bin** in the file manager — deleted files can be restored
+- **Storage cleanup** tool — scan for big files, caches and old logs
+- **Backup restore** for sites and databases
+- **Deploy history and rollback** — go back to any earlier deploy, pin a version
+- **Database import / export** (`.sql`)
+- **SSH keys** page — add or remove authorized keys
+- **Auto IP block** after repeated failed SSH logins, with a never-block list and `panel unblock`
+- **Welcome tour** for new users
+
+**Fixed**
+- SSH showed as "stopped" on Termux because sshd runs with its full path
+- `panel unblock` now reloads sshd correctly
+
 ## 1.0.0 — first public release
 
 **Hosting**
