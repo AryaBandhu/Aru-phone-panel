@@ -69,9 +69,23 @@ step "Checking your phone"
 [ -n "${PREFIX:-}" ] && [ -d "/data/data/com.termux" ] || die "This must run inside the Termux app on Android."
 [ "$(id -u)" = "0" ] && die "Don't run this as root — open Termux normally."
 ARCH=$(uname -m); ok "Termux on $ARCH, Android $(getprop ro.build.version.release 2>/dev/null || echo '?')"
-FREE_MB=$(df -m "$HOME" | awk 'NR==2{print $4}')
-[ "${FREE_MB:-0}" -lt 1500 ] && die "Not enough storage: ${FREE_MB} MB free, about 1.5 GB is needed."
-ok "${FREE_MB} MB free storage"
+# Free space in MB. Try several ways — some phones' df can't read the mount table
+# or wraps long device names onto a second line.
+free_mb() {
+  local v
+  v=$(stat -f -c '%a %S' "$HOME" 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ {printf "%d", $1 * $2 / 1048576}')
+  [ -n "$v" ] || v=$(df -Pk "$HOME" 2>/dev/null | awk 'END{ if (NF >= 3 && $(NF-2) ~ /^[0-9]+$/) printf "%d", $(NF-2) / 1024 }')
+  [ -n "$v" ] || v=$(/system/bin/df -k "$HOME" 2>/dev/null | awk 'END{ if (NF >= 3 && $(NF-2) ~ /^[0-9]+$/) printf "%d", $(NF-2) / 1024 }')
+  echo "$v"
+}
+FREE_MB=$(free_mb)
+if [ -z "$FREE_MB" ]; then
+  warn "Couldn't read free storage — make sure about 1.5 GB is free (Settings → Storage)."
+elif [ "$FREE_MB" -lt 1500 ]; then
+  die "Not enough storage: ${FREE_MB} MB free, about 1.5 GB is needed. Free some space and run the command again."
+else
+  ok "${FREE_MB} MB free storage"
+fi
 RAM_MB=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
 [ "$RAM_MB" -gt 0 ] && { [ "$RAM_MB" -lt 2000 ] && warn "Only ${RAM_MB} MB RAM — it works, but keep heavy apps off." || ok "${RAM_MB} MB RAM"; }
 termux-wake-lock 2>/dev/null && ok "Keeping the phone awake during install"
