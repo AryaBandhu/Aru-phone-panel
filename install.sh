@@ -21,9 +21,39 @@ TOTAL=9; N=0
 
 G='\033[1;32m'; B='\033[1;36m'; Y='\033[1;33m'; R='\033[1;31m'; D='\033[2m'; W='\033[1m'; X='\033[0m'
 
+# Terminal width: phones in portrait are usually 38–60 columns wide.
+term_cols() {
+  local c=""
+  [ -r /dev/tty ] && c=$(stty size </dev/tty 2>/dev/null | awk '{print $2}')
+  [ -n "$c" ] || c=$(tput cols 2>/dev/null)
+  [ -n "$c" ] || c="${COLUMNS:-40}"
+  case "$c" in ''|*[!0-9]*) c=40;; esac
+  [ "$c" -lt 20 ] && c=40
+  echo "$c"
+}
+COLS=$(term_cols)
+WIDE=no; [ "$COLS" -ge 80 ] && WIDE=yes
+LINE_W=$(( COLS - 4 )); [ "$LINE_W" -gt 52 ] && LINE_W=52
+rule() { printf "  ${1:-$D}%s${X}\n" "$(printf '%*s' "$LINE_W" '' | sed 's/ /─/g')"; }
+# Word-wrap text to the screen (counts characters, not bytes).
+#   wrap "<first-line indent>" "<indent for the next lines>" "text"
+wrap() {
+  local LC_ALL=C.UTF-8   # count characters, not bytes
+  local first="$1" ind="$2" max=$(( COLS - 1 )) line="" w cur used="${WRAP_USED:-0}"; shift 2
+  local -a ws; read -ra ws <<<"$*"
+  printf '%s' "$first"; cur=$(( ${#first} + used ))
+  for w in "${ws[@]}"; do
+    if [ -z "$line" ]; then line="$w"
+    elif [ $(( cur + ${#line} + 1 + ${#w} )) -le "$max" ]; then line="$line $w"
+    else printf '%s\n%s' "$line" "$ind"; cur=${#ind}; line="$w"; fi
+  done
+  printf '%s\n' "$line"
+}
+
 banner() {
   printf "${B}"
-  cat <<'EOF'
+  if [ "$WIDE" = yes ]; then
+  cat <<'ART'
 
      _                ____  _                        ____                  _
     / \   _ __ _   _ |  _ \| |__   ___  _ __   ___  |  _ \ __ _ _ __   ___| |
@@ -31,24 +61,39 @@ banner() {
   / ___ \| |  | |_| ||  __/| | | | (_) | | | |  __/ |  __/ (_| | | | |  __/ |
  /_/   \_\_|   \__,_||_|   |_| |_|\___/|_| |_|\___| |_|   \__,_|_| |_|\___|_|
 
-EOF
-  printf "${X}${D}   Host websites, databases and apps from your Android phone.${X}\n\n"
+ART
+  else
+  cat <<'ART'
+
+      _    ____  _   _
+     / \  |  _ \| | | |
+    / _ \ | |_) | | | |
+   / ___ \|  _ <| |_| |
+  /_/   \_\_| \_\\___/
+
+ART
+  printf "${X}${W}  P H O N E   P A N E L${X}\n"
+  fi
+  printf "${X}${D}"; wrap "  " "  " "Host websites, databases and apps from your Android phone."; printf "${X}\n"
 }
-step() { N=$((N + 1)); printf "\n${W}[%d/%d] %s${X}\n" "$N" "$TOTAL" "$1"; }
-ok()   { printf "  ${G}✓${X} %s\n" "$1"; }
-warn() { printf "  ${Y}!${X} %s\n" "$1"; }
-die()  { printf "\n  ${R}✗ %s${X}\n  ${D}Details are in %s${X}\n  Fix the problem and run the same command again — it continues where it stopped.\n\n" "$1" "$LOG"; exit 1; }
+step() { N=$((N + 1)); printf "\n${W}"; wrap "" "      " "[$N/$TOTAL] $1"; printf "${X}"; }
+ok()   { printf "  ${G}✓${X} "; WRAP_USED=4 wrap "" "    " "$1"; }
+warn() { printf "  ${Y}!${X} "; WRAP_USED=4 wrap "" "    " "$1"; }
+die()  { printf "\n  ${R}✗${X} "; WRAP_USED=4 wrap "" "    " "$1"; printf "${D}"; wrap "    " "    " "Details are in ~/aru-install.log"; printf "${X}"; wrap "    " "    " "Fix the problem and run the same command again — it continues where it stopped."; echo; exit 1; }
 
 # run a command quietly with a spinner; output goes to the log
 run() {
-  local msg="$1"; shift
-  printf "  ${D}…${X} %s" "$msg"
+  local LC_ALL=C.UTF-8
+  local msg="$1" shown="$1" room=$(( COLS - 6 )); shift
+  # keep the spinner line on ONE screen line, or \r redraws pile up on phones
+  [ "${#shown}" -gt "$room" ] && shown="${shown:0:$(( room - 1 ))}…"
+  printf "  ${D}…${X} %s" "$shown"
   echo -e "\n### $msg\n\$ $*" >>"$LOG"
   ( "$@" ) >>"$LOG" 2>&1 &
   local pid=$! i=0 s='|/-\'
-  while kill -0 "$pid" 2>/dev/null; do printf "\r  ${B}%s${X} %s" "${s:i++%4:1}" "$msg"; sleep 0.25; done
-  if wait "$pid"; then printf "\r  ${G}✓${X} %s\n" "$msg"; return 0; fi
-  printf "\r  ${R}✗${X} %s\n" "$msg"; return 1
+  while kill -0 "$pid" 2>/dev/null; do printf "\r  ${B}%s${X} %s" "${s:i++%4:1}" "$shown"; sleep 0.25; done
+  if wait "$pid"; then printf "\r  ${G}✓${X} %s\n" "$shown"; return 0; fi
+  printf "\r  ${R}✗${X} %s\n" "$shown"; return 1
 }
 
 # ask a question even when the script is piped from curl
@@ -266,26 +311,30 @@ step "Done!"
 PANEL_PW=$(grep -s '^panel_password=' "$DATA/credentials.txt" | tail -1 | cut -d= -f2)
 DB_PW=$(grep -s '^db_admin_password=' "$DATA/credentials.txt" | tail -1 | cut -d= -f2)
 FB_PW=$(grep -ho "randomly generated password: .*" "$DATA"/logs/filebrowser.*.log 2>/dev/null | head -1 | sed 's/.*password: //')
-printf "\n${G}  ┌────────────────────────────────────────────────────────┐${X}\n"
-printf "${G}  │${X}  ${W}Aru Phone Panel is ready${X} 🎉                            \n"
-printf "${G}  │${X}\n"
-printf "${G}  │${X}  Open:      ${B}http://%s:8000${X}\n" "$LINK"
+# Phone-friendly summary: one item per line, so nothing wraps on a narrow screen.
+item() { printf "  %-10s ${W}%s${X}\n" "$1" "$2"; }
+head2() { printf "\n  ${W}%s${X}\n     ${B}%s${X}\n" "$1" "$2"; }
+echo; rule "$G"
+printf "  ${G}✓${X} ${W}Aru Phone Panel is ready${X} 🎉\n"
+rule "$G"
+head2 "Dashboard" "http://$LINK:8000"
 if [ -n "$PANEL_PW" ]; then
-printf "${G}  │${X}  Username:  ${W}admin${X}\n"
-printf "${G}  │${X}  Password:  ${W}%s${X}\n" "$PANEL_PW"
+  item "Username" "admin"; item "Password" "$PANEL_PW"
 else
-printf "${G}  │${X}  Sign in with your existing panel account.\n"
+  printf "  Sign in with your existing panel account.\n"
 fi
-printf "${G}  │${X}\n"
-[ -n "$DB_PW" ] && printf "${G}  │${X}  phpMyAdmin   http://%s:8082   admin / %s\n" "$LINK" "$DB_PW"
-[ -n "$FB_PW" ] && printf "${G}  │${X}  Files app    http://%s:8080   admin / %s\n" "$LINK" "$FB_PW"
-[ "$SSH_ON" = yes ] && printf "${G}  │${X}  SSH          ssh -p 8022 %s@%s\n" "$(whoami)" "$LINK"
-printf "${G}  └────────────────────────────────────────────────────────┘${X}\n\n"
-printf "  ${Y}Next:${X}\n"
-printf "   • Change the password after signing in (Settings → Account).\n"
-printf "   • Android Settings → Apps → Termux → Battery → ${W}Unrestricted${X} (otherwise Android stops it).\n"
-[ "$MODE" = tailscale ] && printf "   • On your PC: install Tailscale, sign in with the same account, open the link above.\n"
-printf "   • Useful commands: ${B}panel${X} (start)  ${B}panel status${X}  ${B}panel password${X}  ${B}panel help${X}\n\n"
-printf "  ${D}Made by Arya Bandhu · github.com/AryaBandhu/Aru-phone-panel${X}\n\n"
+if [ -n "$DB_PW" ]; then head2 "phpMyAdmin" "http://$LINK:8082"; item "Username" "admin"; item "Password" "$DB_PW"; fi
+if [ -n "$FB_PW" ]; then head2 "Files app" "http://$LINK:8080"; item "Username" "admin"; item "Password" "$FB_PW"; fi
+[ "$SSH_ON" = yes ] && head2 "SSH from your PC" "ssh -p 8022 $(whoami)@$LINK"
+echo; rule
+printf "  ${D}Forgot these? Run${X} ${B}panel password${X}\n"
+rule
+printf "\n  ${Y}Next steps${X}\n"
+wrap "  " "     " "1. Sign in and change the password (Settings → Account)."
+wrap "  " "     " "2. Android Settings → Apps → Termux → Battery → Unrestricted, or Android will stop the panel."
+[ "$MODE" = tailscale ] && wrap "  " "     " "3. On your PC: install Tailscale, sign in with the same account, then open the Dashboard link."
+printf "\n  ${Y}Useful commands${X}\n"
+printf "  ${B}%-15s${X}%s\n" "panel" "start all" "panel status" "what's running" "panel password" "show logins" "panel help" "all commands"
+printf "\n${D}"; wrap "  " "  " "Made by Arya Bandhu · github.com/AryaBandhu/Aru-phone-panel"; printf "${X}\n"
 command -v termux-open-url >/dev/null && [ "$MODE" = local ] && termux-open-url "http://$LINK:8000" 2>/dev/null
 exit 0
